@@ -21,17 +21,17 @@ import { formatMonthLabel } from "@/lib/spending/dates"
 import { formatGbp } from "@/lib/spending/money"
 import type { CategorySpend, MonthTrend } from "@/lib/spending/types"
 
-/** Slate chart fills, matching the dashboard category donut. Index 0 is the accent. */
+/** Saturated chart fills that stay readable on the light canvas. Index 0 is the accent. */
 const SLICE_FALLBACKS = [
-  "#5eead4",
-  "#38bdf8",
-  "#818cf8",
-  "#6ee7b7",
-  "#94a3b8",
-  "#7dd3fc",
-  "#e7a3ad",
-  "#64748b",
-  "#a5b4fc",
+  "#0f766e",
+  "#0369a1",
+  "#4338ca",
+  "#047857",
+  "#475569",
+  "#1d4ed8",
+  "#be123c",
+  "#4b5563",
+  "#6d28d9",
 ]
 
 export function categoryColor(index: number, accent: string): string {
@@ -121,7 +121,7 @@ export function SpendingCharts({
 
       <Card>
         <h2 className="font-display text-xl font-medium text-text">Month on month</h2>
-        <p className="mt-1 text-xs text-muted">Accent bars are this month. Pale bars are last month.</p>
+        <p className="mt-1 text-xs text-muted">Accent bars are this month. Grey bars are last month.</p>
         {byCategory.length === 0 ? (
           <p className="mt-6 text-sm text-muted">Nothing to compare yet.</p>
         ) : (
@@ -150,7 +150,7 @@ export function SpendingCharts({
                     name === "spend" ? "This month" : "Last month",
                   ]}
                 />
-                <Bar dataKey="previousSpend" fill={palette.borderStrong} radius={[0, 4, 4, 0]} />
+                <Bar dataKey="previousSpend" fill={palette.muted} radius={[0, 4, 4, 0]} />
                 <Bar dataKey="spend" fill={accent} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>

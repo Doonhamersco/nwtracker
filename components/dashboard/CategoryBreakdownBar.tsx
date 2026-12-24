@@ -15,14 +15,14 @@ interface CategoryBreakdownBarProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  ISA: "#5eead4",
-  CRYPTO: "#38bdf8",
-  VEHICLE: "#94a3b8",
-  PENSION: "#6ee7b7",
-  PROPERTY: "#818cf8",
-  STOCKS: "#7dd3fc",
-  VALUABLES: "#fbbf24",
-  OTHER_ASSET: "#64748b",
+  ISA: "#0f766e",
+  CRYPTO: "#0369a1",
+  VEHICLE: "#475569",
+  PENSION: "#047857",
+  PROPERTY: "#4338ca",
+  STOCKS: "#1d4ed8",
+  VALUABLES: "#b45309",
+  OTHER_ASSET: "#4b5563",
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -63,7 +63,7 @@ export function CategoryBreakdownBar({ accounts }: CategoryBreakdownBarProps) {
       name: CATEGORY_LABELS[category] ?? category,
       value,
       percent: (value / total) * 100,
-      color: category === "CASH" ? accentColor : (CATEGORY_COLORS[category] ?? "#64748b"),
+      color: category === "CASH" ? accentColor : (CATEGORY_COLORS[category] ?? "#4b5563"),
     }));
 
   return (

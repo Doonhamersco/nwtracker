@@ -20,6 +20,11 @@
   --nw-accent-hover: #0066d6;
   --nw-on-accent: #ffffff;
   --nw-weight: #8e8e93;
+  --nw-completed: #16a34a;
+  --nw-completed-bright: #34c759;
+  --nw-completed-bg: #f0fdf4;
+  --nw-completed-border: #86efac;
+  --nw-completed-track: #dcfce7;
   --nw-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
 }
 
@@ -42,6 +47,11 @@
   --color-accent-hover: var(--nw-accent-hover);
   --color-on-accent: var(--nw-on-accent);
   --color-weight: var(--nw-weight);
+  --color-completed: var(--nw-completed);
+  --color-completed-bright: var(--nw-completed-bright);
+  --color-completed-bg: var(--nw-completed-bg);
+  --color-completed-border: var(--nw-completed-border);
+  --color-completed-track: var(--nw-completed-track);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

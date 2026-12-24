@@ -253,13 +253,13 @@ export default function ReportsPage() {
   // Category breakdown chart
   const CATEGORY_COLORS: Record<string, string> = {
     CASH: accentColor,
-    ISA: "#7a8faf",
-    CRYPTO: "#c4a35a",
-    VEHICLE: "#8fa3b8",
-    PENSION: "#b8954a",
-    STOCKS: "#d4c08a",
-    PROPERTY: "#9c8f80",
-    OTHER_ASSET: "#a89b8c",
+    ISA: "#0f766e",
+    CRYPTO: "#0369a1",
+    VEHICLE: "#475569",
+    PENSION: "#047857",
+    STOCKS: "#1d4ed8",
+    PROPERTY: "#4338ca",
+    OTHER_ASSET: "#4b5563",
   }
 
   const categoryChartData = useMemo(() => {
@@ -498,8 +498,8 @@ export default function ReportsPage() {
                 <defs>
                   {categoryChartData.categories.map((cat: string) => (
                     <linearGradient key={cat} id={`grad-${cat}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CATEGORY_COLORS[cat] ?? "#a89b8c"} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={CATEGORY_COLORS[cat] ?? "#a89b8c"} stopOpacity={0.05} />
+                      <stop offset="5%" stopColor={CATEGORY_COLORS[cat] ?? "#4b5563"} stopOpacity={0.4} />
+                      <stop offset="95%" stopColor={CATEGORY_COLORS[cat] ?? "#4b5563"} stopOpacity={0.05} />
                     </linearGradient>
                   ))}
                 </defs>
@@ -514,7 +514,7 @@ export default function ReportsPage() {
                     type="monotone"
                     dataKey={cat}
                     stackId="1"
-                    stroke={CATEGORY_COLORS[cat] ?? "#a89b8c"}
+                    stroke={CATEGORY_COLORS[cat] ?? "#4b5563"}
                     fill={`url(#grad-${cat})`}
                     strokeWidth={1.5}
                     dot={false}
