@@ -28,8 +28,8 @@ export function NumberDisplay({
         "tabular-nums",
         isNegative ? "text-negative" : "text-text",
         large
-          ? "whitespace-nowrap font-mono font-medium text-4xl tracking-tight sm:text-6xl lg:text-7xl"
-          : "font-mono",
+          ? "whitespace-nowrap font-sans font-bold text-4xl tracking-tight sm:text-6xl lg:text-7xl"
+          : "font-sans tabular-nums",
         className
       )}
     >

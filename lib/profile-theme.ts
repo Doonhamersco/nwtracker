@@ -1,32 +1,34 @@
-export const DEFAULT_ACCENT_COLOR = "#c5a059";
+export const LEGACY_ACCENT_COLOR = "#c5a059";
+export const DEFAULT_ACCENT_COLOR = "#007aff";
 
 export const ACCENT_PRESETS = [
-  "#c5a059",
-  "#c4785a",
-  "#7d9a6f",
-  "#6b8cae",
-  "#c47a8a",
+  "#007aff",
+  "#2563eb",
+  "#0a84ff",
+  "#5856d6",
+  "#34c759",
+  "#ff9500",
 ] as const;
 
-/** Emerald gains and a soft rose for losses. Independent of the accent. */
-export const GAIN_COLOR = "#34d399";
-export const LOSS_COLOR = "#e7a3ad";
+/** Gains and losses stay readable on the light canvas, independent of the accent. */
+export const GAIN_COLOR = "#059669";
+export const LOSS_COLOR = "#e11d48";
 
 /**
- * Default slate chrome. Gold stays the accent; other accents tint these
- * surfaces. Gains stay emerald either way. Hexes match app/globals.css.
+ * Default light chrome. iOS blue is the accent; other accents recolour
+ * buttons and highlights. Surfaces stay white / off-white.
  */
 export const DEFAULT_PALETTE = {
   accent: DEFAULT_ACCENT_COLOR,
-  accentHover: "#b48d45",
+  accentHover: "#0066d6",
   positive: GAIN_COLOR,
   negative: LOSS_COLOR,
-  muted: "#93a4b8",
-  placeholder: "#64748b",
-  border: "#243044",
-  borderStrong: "#334155",
-  bgHover: "#1a2431",
-  bgCard: "#121922",
+  muted: "#6b7280",
+  placeholder: "#8e8e93",
+  border: "#e5e7eb",
+  borderStrong: "#d1d5db",
+  bgHover: "#eef0f4",
+  bgCard: "#ffffff",
 } as const;
 
 export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -47,6 +49,13 @@ export function isHexColor(value: string): boolean {
 
 export function isAvatarMimeType(value: string): value is AvatarMimeType {
   return (AVATAR_MIME_TYPES as readonly string[]).includes(value);
+}
+
+/** Old gold default becomes iOS blue so existing accounts pick up the new theme. */
+export function resolvedAccentColor(accent: string | null | undefined): string {
+  const hex = (accent ?? DEFAULT_ACCENT_COLOR).toLowerCase();
+  if (!isHexColor(hex) || hex === LEGACY_ACCENT_COLOR) return DEFAULT_ACCENT_COLOR;
+  return hex;
 }
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -76,7 +85,7 @@ function mixHex(from: string, toward: string, amount: number): string {
   );
 }
 
-/** Darken a #rrggbb color toward black. Default 12% matches the original gold hover. */
+/** Darken a #rrggbb color toward black. Default 12% matches the original hover. */
 export function darkenHex(hex: string, amount = 0.12): string {
   const { r, g, b } = hexToRgb(hex);
   const f = 1 - amount;
@@ -97,13 +106,12 @@ export type ThemePalette = {
 };
 
 /**
- * Build a dark slate palette from one accent. Gold keeps the default slate
- * tokens; any other colour tints muted text, borders, and hover surfaces.
- * Gains stay emerald and losses stay rose so money direction stays readable
- * when the accent changes.
+ * Build a light palette from one accent. iOS blue keeps the default tokens;
+ * any other colour tints hover surfaces slightly. Gains stay green and
+ * losses stay rose so money direction stays readable when the accent changes.
  */
 export function paletteFromAccent(accent: string): ThemePalette {
-  const hex = accent.toLowerCase();
+  const hex = resolvedAccentColor(accent);
   if (hex === DEFAULT_ACCENT_COLOR) {
     return { ...DEFAULT_PALETTE };
   }
@@ -112,12 +120,12 @@ export function paletteFromAccent(accent: string): ThemePalette {
     accentHover: darkenHex(hex, 0.12),
     positive: GAIN_COLOR,
     negative: LOSS_COLOR,
-    muted: mixHex(DEFAULT_PALETTE.muted, hex, 0.42),
-    placeholder: mixHex(DEFAULT_PALETTE.placeholder, hex, 0.32),
-    border: mixHex(DEFAULT_PALETTE.border, hex, 0.22),
-    borderStrong: mixHex(DEFAULT_PALETTE.borderStrong, hex, 0.28),
-    bgHover: mixHex(DEFAULT_PALETTE.bgHover, hex, 0.16),
-    bgCard: mixHex(DEFAULT_PALETTE.bgCard, hex, 0.12),
+    muted: DEFAULT_PALETTE.muted,
+    placeholder: DEFAULT_PALETTE.placeholder,
+    border: mixHex(DEFAULT_PALETTE.border, hex, 0.12),
+    borderStrong: mixHex(DEFAULT_PALETTE.borderStrong, hex, 0.16),
+    bgHover: mixHex(DEFAULT_PALETTE.bgHover, hex, 0.08),
+    bgCard: DEFAULT_PALETTE.bgCard,
   };
 }
 

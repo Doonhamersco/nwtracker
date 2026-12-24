@@ -159,6 +159,15 @@ describe("proxy route protection", () => {
     ).toBe("allow")
   })
 
+  it("lets the subscriptions feed through so it can check its own token", () => {
+    expect(
+      proxyDecision({ pathname: "/api/subscriptions/feed", isLoggedIn: false })
+    ).toBe("allow")
+    expect(
+      proxyDecision({ pathname: "/api/subscriptions/feed-access", isLoggedIn: false })
+    ).toBe("redirect")
+  })
+
   it("keeps dev layout previews open and closes them in production", () => {
     expect(
       proxyDecision({

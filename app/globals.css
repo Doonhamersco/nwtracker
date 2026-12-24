@@ -1,33 +1,32 @@
 @import "tailwindcss";
 
 /*
-  Defaults live on :root as --nw-*. @theme inline maps Tailwind colour
-  utilities onto those variables so bg-accent / text-positive / border-border
-  can be recoloured at runtime without baking gold into the stylesheet.
+  Light iOS-style chrome. Tokens live on :root as --nw-* and Tailwind
+  colour utilities map onto them so accent changes still recolour buttons,
+  links, and charts at runtime.
 */
 :root {
-  /* Slate chrome. Gains and losses stay emerald / soft rose.
-     Card, border, muted, and positive are also set from lib/profile-theme.ts
-     so a saved accent still tints the surfaces. Keep those hexes in sync. */
-  --nw-bg-base: #0b1016;
-  --nw-bg-card: #121922;
-  --nw-bg-hover: #1a2431;
-  --nw-border: #243044;
-  --nw-border-strong: #334155;
-  --nw-text: #e8eef6;
-  --nw-muted: #93a4b8;
-  --nw-placeholder: #64748b;
-  --nw-positive: #34d399;
-  --nw-negative: #e7a3ad;
-  --nw-accent: #c5a059;
-  --nw-accent-hover: #b48d45;
-  --nw-weight: #8a9bb0;
+  --nw-bg-base: #f5f6f8;
+  --nw-bg-card: #ffffff;
+  --nw-bg-hover: #eef0f4;
+  --nw-border: #e5e7eb;
+  --nw-border-strong: #d1d5db;
+  --nw-text: #111827;
+  --nw-muted: #6b7280;
+  --nw-placeholder: #8e8e93;
+  --nw-positive: #059669;
+  --nw-negative: #e11d48;
+  --nw-accent: #007aff;
+  --nw-accent-hover: #0066d6;
+  --nw-on-accent: #ffffff;
+  --nw-weight: #8e8e93;
+  --nw-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-playfair);
+  --font-display: var(--font-inter);
 
   --color-bg-base: var(--nw-bg-base);
   --color-bg-card: var(--nw-bg-card);
@@ -41,6 +40,7 @@
   --color-negative: var(--nw-negative);
   --color-accent: var(--nw-accent);
   --color-accent-hover: var(--nw-accent-hover);
+  --color-on-accent: var(--nw-on-accent);
   --color-weight: var(--nw-weight);
 }
 
@@ -53,11 +53,17 @@ html {
 body {
   background-color: var(--nw-bg-base);
   color: var(--nw-text);
-  font-family: var(--font-geist-sans, system-ui, sans-serif);
+  font-family: var(--font-inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* Primary actions used a dark label on gold. On iOS blue they need a light label. */
+.bg-accent.text-bg-base,
+.hover\:bg-accent-hover.text-bg-base {
+  color: var(--nw-on-accent);
 }
 
 @media (max-width: 767px) {

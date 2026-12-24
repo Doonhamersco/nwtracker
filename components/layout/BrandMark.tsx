@@ -37,7 +37,7 @@ export function BrandMark({ size = "md", className }: BrandMarkProps) {
           T
         </div>
       )}
-      <span className={cn("font-display font-medium tracking-tight text-text", s.word)}>
+      <span className={cn("font-display font-semibold tracking-tight text-text", s.word)}>
         Tracker
       </span>
     </div>

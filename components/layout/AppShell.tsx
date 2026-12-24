@@ -35,14 +35,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-bg-base px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open navigation"
           aria-expanded={open}
           aria-controls="app-sidebar"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-text hover:bg-bg-card"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-text hover:bg-bg-hover"
         >
           <Menu size={20} />
         </button>
@@ -53,14 +53,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           aria-label="Close navigation"
-          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 bg-black/30 md:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       <div
         id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] border-r border-border transform transition-transform duration-200 ease-out md:static md:z-auto md:w-60 md:translate-x-0 md:transition-none ${
+        className={`fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] border-r border-border bg-bg-card shadow-[0_8px_30px_rgba(0,0,0,0.05)] transform transition-transform duration-200 ease-out md:static md:z-auto md:w-60 md:translate-x-0 md:shadow-none md:transition-none ${
           open ? "translate-x-0" : "-translate-x-full max-md:pointer-events-none"
         }`}
       >

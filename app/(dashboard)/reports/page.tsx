@@ -92,7 +92,7 @@ export default function ReportsPage() {
     backgroundColor: palette.bgCard,
     border: `1px solid ${palette.border}`,
     borderRadius: 8,
-    color: "#f7f1e6",
+    color: "#111827",
     fontSize: 12,
   }
   const AXIS_STYLE = { fill: palette.muted, fontSize: 11 }

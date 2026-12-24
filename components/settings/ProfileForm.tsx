@@ -139,7 +139,7 @@ export function ProfileForm() {
             <h3 className="font-medium text-text">App colour</h3>
             <p className="mt-1 text-sm text-muted">
               Recolours buttons, highlights, charts, and the rest of the chrome.
-              The dark background stays; the gold does not.
+              The light canvas stays; the blue accent does not.
             </p>
           </div>
 

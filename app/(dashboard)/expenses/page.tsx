@@ -9,6 +9,7 @@ import {
 import { SubscriptionForm } from "@/components/subscriptions/SubscriptionForm"
 import { Card } from "@/components/ui/Card"
 import { Skeleton } from "@/components/ui/Skeleton"
+import { SubscriptionsFeedCard } from "@/components/subscriptions/SubscriptionsFeedCard"
 import { activeMonthlyTotal } from "@/lib/subscriptions-math"
 
 type FormMode = { kind: "create" } | { kind: "edit"; subscriptionId: string }
@@ -35,11 +36,11 @@ function OverviewStat({
 }) {
   return (
     <Card className="flex flex-col gap-2">
-      <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted">
+      <span className="text-sm font-medium text-muted">
         {label}
       </span>
       <p className="flex items-baseline gap-2">
-        <span className="font-display text-5xl font-medium tracking-tight text-text tabular-nums sm:text-6xl">
+        <span className="text-5xl font-bold tracking-tight text-text tabular-nums sm:text-6xl">
           {value}
         </span>
         {suffix ? (
@@ -122,13 +123,13 @@ export default function SubscriptionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-4">
-        <h1 className="font-display text-3xl font-medium tracking-tight text-text">
+        <h1 className="text-3xl font-bold tracking-tight text-text">
           Expenses
         </h1>
         {!formMode && (
           <button
             onClick={() => setFormMode({ kind: "create" })}
-            className="bg-accent text-bg-base rounded-lg px-4 py-2 text-sm hover:bg-accent-hover transition-colors"
+            className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
           >
             + Add expense
           </button>
@@ -152,7 +153,7 @@ export default function SubscriptionsPage() {
       )}
 
       {formMode && (
-        <div ref={formRef} className="rounded-2xl border border-border bg-bg-card p-5">
+        <div ref={formRef} className="rounded-[22px] border border-border bg-bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.05)]">
           <h2 className="mb-4 text-base font-semibold text-text">
             {formMode.kind === "create" ? "Add expense" : "Edit expense"}
           </h2>
@@ -180,15 +181,15 @@ export default function SubscriptionsPage() {
       )}
 
       {!loading && items.length > 0 && (
-        <div className="flex gap-1">
+        <div className="flex gap-1 rounded-full bg-bg-card p-1 shadow-[0_8px_30px_rgba(0,0,0,0.05)] w-fit">
           {(["all", "active", "cancelled"] as const).map((value) => (
             <button
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`rounded-lg px-3 py-1.5 text-sm capitalize transition-colors ${
+              className={`rounded-full px-3 py-1.5 text-sm capitalize transition-colors ${
                 filter === value
-                  ? "bg-accent/10 text-text"
+                  ? "bg-accent text-white"
                   : "text-muted hover:bg-bg-hover hover:text-text"
               }`}
             >
@@ -213,7 +214,7 @@ export default function SubscriptionsPage() {
       )}
 
       {!loading && !error && items.length === 0 && !formMode && (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-bg-card py-16 text-center">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-[22px] border border-border bg-bg-card py-16 text-center shadow-[0_8px_30px_rgba(0,0,0,0.05)]">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/20">
             <CreditCard className="text-accent" size={28} />
           </div>
@@ -225,12 +226,14 @@ export default function SubscriptionsPage() {
           </div>
           <button
             onClick={() => setFormMode({ kind: "create" })}
-            className="bg-accent text-bg-base rounded-lg px-4 py-2 text-sm hover:bg-accent-hover transition-colors"
+            className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
           >
             Add expense
           </button>
         </div>
       )}
+
+      <SubscriptionsFeedCard />
 
       {!loading && !error && items.length > 0 && visibleItems.length === 0 && (
         <p className="text-sm text-muted">No {filter} expenses.</p>

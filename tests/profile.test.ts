@@ -38,37 +38,42 @@ const {
 
 describe("profile theme helpers", () => {
   it("accepts 6-digit hex colors", () => {
+    expect(isHexColor("#007aff")).toBe(true);
+    expect(isHexColor("#007AFF")).toBe(true);
     expect(isHexColor("#c5a059")).toBe(true);
-    expect(isHexColor("#C5A059")).toBe(true);
     expect(isHexColor("#fff")).toBe(false);
     expect(isHexColor("c5a059")).toBe(false);
   });
 
   it("darkens hex toward black", () => {
     expect(darkenHex("#ffffff", 0.5)).toBe("#808080");
-    expect(darkenHex("#c5a059")).toMatch(/^#[0-9a-f]{6}$/);
+    expect(darkenHex("#007aff")).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("keeps the slate palette and emerald gains when the accent is default", () => {
+  it("keeps the light palette and green gains when the accent is default", () => {
     const palette = paletteFromAccent(DEFAULT_ACCENT_COLOR);
     expect(palette.accent).toBe(DEFAULT_ACCENT_COLOR);
-    expect(palette.positive).toBe("#34d399");
-    expect(palette.negative).toBe("#e7a3ad");
-    expect(palette.muted).toBe("#93a4b8");
-    expect(palette.border).toBe("#243044");
-    expect(palette.bgCard).toBe("#121922");
+    expect(palette.positive).toBe("#059669");
+    expect(palette.negative).toBe("#e11d48");
+    expect(palette.muted).toBe("#6b7280");
+    expect(palette.border).toBe("#e5e7eb");
+    expect(palette.bgCard).toBe("#ffffff");
   });
 
-  it("tints slate chrome when the accent changes and keeps gain colours", () => {
+  it("maps the legacy gold default onto iOS blue", () => {
+    expect(paletteFromAccent("#c5a059").accent).toBe(DEFAULT_ACCENT_COLOR);
+  });
+
+  it("tints light chrome when the accent changes and keeps gain colours", () => {
     const palette = paletteFromAccent("#6b8cae");
     expect(palette.accent).toBe("#6b8cae");
-    expect(palette.positive).toBe("#34d399");
-    expect(palette.negative).toBe("#e7a3ad");
-    expect(palette.muted).not.toBe("#93a4b8");
-    expect(palette.border).not.toBe("#243044");
+    expect(palette.positive).toBe("#059669");
+    expect(palette.negative).toBe("#e11d48");
+    expect(palette.bgCard).toBe("#ffffff");
+    expect(palette.border).not.toBe("#e5e7eb");
     expect(themeStyleText("#6b8cae")).toContain("--nw-accent:#6b8cae");
-    expect(themeStyleText("#6b8cae")).toContain("--nw-positive:#34d399");
-    expect(themeStyleText("#6b8cae")).toContain("--nw-negative:#e7a3ad");
+    expect(themeStyleText("#6b8cae")).toContain("--nw-positive:#059669");
+    expect(themeStyleText("#6b8cae")).toContain("--nw-negative:#e11d48");
   });
 });
 
@@ -78,6 +83,11 @@ describe("getSettings", () => {
     expect(settings.accentColor).toBe(DEFAULT_ACCENT_COLOR);
     expect(settings.hasAvatar).toBe(false);
     expect(settings.updatedAt).toBeNull();
+  });
+
+  it("maps a stored legacy gold accent onto iOS blue", () => {
+    updateAccentColor("#c5a059");
+    expect(getSettings().accentColor).toBe(DEFAULT_ACCENT_COLOR);
   });
 });
 
