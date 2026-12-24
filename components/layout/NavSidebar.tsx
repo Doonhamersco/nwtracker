@@ -77,7 +77,7 @@ export default function NavSidebar({ onClose }: { onClose?: () => void }) {
   const displayName = session?.user?.name ?? email?.split("@")[0] ?? "You"
 
   return (
-    <aside className="flex h-full w-full flex-col bg-bg-base pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <aside className="flex h-full w-full flex-col bg-bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-between px-5 py-6">
         <BrandMark />
         {onClose && (
@@ -110,7 +110,7 @@ export default function NavSidebar({ onClose }: { onClose?: () => void }) {
                     onClick={onClose}
                     className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
                       isActive
-                        ? "bg-accent/10 text-text"
+                        ? "bg-accent/10 text-accent"
                         : "text-muted hover:bg-bg-hover hover:text-text"
                     }`}
                   >
@@ -130,7 +130,7 @@ export default function NavSidebar({ onClose }: { onClose?: () => void }) {
           onClick={onClose}
           className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
             pathname.startsWith("/settings")
-              ? "bg-accent/10 text-text"
+              ? "bg-accent/10 text-accent"
               : "text-muted hover:bg-bg-hover hover:text-text"
           }`}
         >
@@ -141,7 +141,7 @@ export default function NavSidebar({ onClose }: { onClose?: () => void }) {
         <Link
           href="/settings?tab=profile"
           onClick={onClose}
-          className="mt-2 flex items-center gap-3 rounded-xl bg-bg-card px-3 py-3 transition-colors hover:bg-bg-hover"
+          className="mt-2 flex items-center gap-3 rounded-2xl bg-bg-base px-3 py-3 transition-colors hover:bg-bg-hover"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/15 font-display text-xs text-accent">
             {profile?.avatarUrl ? (

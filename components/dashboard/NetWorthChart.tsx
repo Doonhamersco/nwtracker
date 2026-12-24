@@ -200,7 +200,7 @@ export function NetWorthChart({
     card: palette.bgCard,
     muted: palette.muted,
     border: palette.border,
-    text: "#e8eef6",
+    text: "#111827",
   };
 
   return (

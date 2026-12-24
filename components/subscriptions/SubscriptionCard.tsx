@@ -81,12 +81,12 @@ export function SubscriptionCard({ item, onEdit, onDelete }: SubscriptionCardPro
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate font-semibold text-text">{subscription.name}</h3>
+            <h3 className="truncate font-semibold text-accent">{subscription.name}</h3>
             <Badge variant={cancelled ? "neutral" : "positive"}>
               {cancelled ? "Cancelled" : "Active"}
             </Badge>
           </div>
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="mt-0.5 text-sm font-medium text-accent tabular-nums">
             {formatGbp(subscription.costGbp)} / {billingCycleLabel(subscription.billingCycle).toLowerCase()}
             {subscription.billingCycle === "yearly" && (
               <span> · {formatGbp(monthly)} / month</span>

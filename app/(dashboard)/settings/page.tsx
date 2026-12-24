@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/layout/BrandMark"
 import { Download, Key, Database, Info, Plus, User } from "lucide-react"
 import { ProfileForm } from "@/components/settings/ProfileForm"
 import { PersonalSecretForm } from "@/components/settings/PersonalSecretForm"
+import { SubscriptionsFeedCard } from "@/components/subscriptions/SubscriptionsFeedCard"
 import { useRouter, useSearchParams } from "next/navigation"
 
 interface AccountRow {
@@ -366,6 +367,8 @@ function SettingsPageInner() {
       {activeTab === "api" && (
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-text">API Keys</h2>
+
+          <SubscriptionsFeedCard />
 
           <Card>
             <div className="flex flex-col gap-4">

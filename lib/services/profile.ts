@@ -9,6 +9,7 @@ import {
   DEFAULT_ACCENT_COLOR,
   isAvatarMimeType,
   isHexColor,
+  resolvedAccentColor,
 } from "@/lib/profile-theme";
 
 export type ProfileSettings = {
@@ -49,7 +50,7 @@ export function getSettings(): ProfileSettings {
       };
     }
     return {
-      accentColor: row.accentColor,
+      accentColor: resolvedAccentColor(row.accentColor),
       hasAvatar: row.avatarMimeType != null && avatarExistsOnDisk(),
       updatedAt: row.updatedAt,
     };

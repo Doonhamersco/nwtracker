@@ -54,7 +54,20 @@ A successful response looks like `{ "inserted": 2, "skipped": 0, "balanceCheck":
 
 Signed-in users can upload a Chase UK statement PDF on the Spending page. The server reads the PDF, shows a preview (date, description, amount, in or out), then saves through this same import, so uploading a statement again skips lines that are already stored.
 
+## Subscriptions Calendar feed
+
+The standalone Subscriptions app can pull recurring expenses from this tracker.
+
+`GET /api/subscriptions/feed` is exempt from the login redirect. It accepts a per-user read-only token as `?token=` or `Authorization: Bearer`. CORS allows `https://subscriptions-calendar-226c.apps.grok.bot` and localhost. The JSON includes active and cancelled subscriptions.
+
+Signed-in users can copy or regenerate the feed URL on the Expenses page or in Settings → API Keys.
+
+```bash
+curl -sS "https://nwtracker.fly.dev/api/subscriptions/feed?token=$FEED_TOKEN"
+```
+
 ## Getting Started
+
 
 First, run the development server:
 
