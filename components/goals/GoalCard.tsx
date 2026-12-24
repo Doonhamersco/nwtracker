@@ -1,7 +1,6 @@
 "use client"
 
 import { Card } from "@/components/ui/Card"
-import { useAccentColor } from "@/components/layout/ProfileProvider"
 import { goalDateCaption } from "@/lib/goals/progress"
 
 interface GoalProgress {
@@ -71,35 +70,36 @@ function formatDate(dateStr: string): string {
 }
 
 export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) {
-  const accentColor = useAccentColor()
   const { goal, progress, files = [] } = item
   const isCompleted = Boolean(goal.completedAt) || progress.status === "achieved"
   const STATUS_CONFIG = {
-    achieved: { label: "Achieved", color: accentColor, barColor: "bg-positive", badgeBg: "bg-positive/20 text-positive" },
-    on_track: { label: "On Track", color: accentColor, barColor: "bg-accent", badgeBg: "bg-accent/20 text-accent" },
-    at_risk: { label: "At Risk", color: "#c4a35a", barColor: "bg-accent/60", badgeBg: "bg-accent/20 text-accent" },
-    no_data: { label: "No Data", color: "#a89b8c", barColor: "bg-muted", badgeBg: "bg-muted/20 text-muted" },
+    achieved: { label: "Achieved", barColor: "bg-positive", badgeBg: "bg-positive/15 text-positive" },
+    on_track: { label: "On Track", barColor: "bg-accent", badgeBg: "bg-accent/15 text-accent" },
+    at_risk: { label: "At Risk", barColor: "bg-accent/60", badgeBg: "bg-accent/15 text-accent" },
+    no_data: { label: "No Data", barColor: "bg-muted", badgeBg: "bg-muted/15 text-muted" },
   }
   const cfg = STATUS_CONFIG[isCompleted ? "achieved" : progress.status]
   const clampedPercent = isCompleted
     ? 100
     : Math.min(100, Math.max(0, progress.progressPercent ?? 0))
-  const muted = isCompleted ? "text-accent" : "text-muted"
-  const heading = isCompleted ? "text-white" : "text-text"
   const imageFiles = files.filter((f) => f.mimeType.startsWith("image/"))
 
   return (
     <Card variant={isCompleted ? "completed" : "default"} className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <h3 className={`font-semibold truncate ${heading}`}>{goal.name}</h3>
+          <h3 className="font-semibold truncate text-text">{goal.name}</h3>
           {goal.description && (
-            <p className={`mt-0.5 text-sm line-clamp-3 ${muted}`}>{goal.description}</p>
+            <p className={`mt-0.5 text-sm line-clamp-3 ${isCompleted ? "text-text" : "text-muted"}`}>
+              {goal.description}
+            </p>
           )}
         </div>
         <span
           className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            isCompleted ? "bg-white/20 text-white" : cfg.badgeBg
+            isCompleted
+              ? "border border-completed/30 bg-completed/15 text-completed"
+              : cfg.badgeBg
           }`}
         >
           {isCompleted ? "Completed" : cfg.label}
@@ -107,13 +107,23 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
       </div>
 
       <div className="flex items-center gap-3">
-        <div className={`flex-1 rounded-full h-2 overflow-hidden ${isCompleted ? "bg-black/20" : "bg-border"}`}>
+        <div
+          className={`flex-1 rounded-full h-2 overflow-hidden ${
+            isCompleted ? "bg-completed-track" : "bg-border"
+          }`}
+        >
           <div
-            className={`h-full rounded-full transition-all ${isCompleted ? "bg-white" : cfg.barColor}`}
+            className={`h-full rounded-full transition-all ${
+              isCompleted ? "bg-completed-bright" : cfg.barColor
+            }`}
             style={{ width: `${clampedPercent}%` }}
           />
         </div>
-        <span className={`shrink-0 text-sm font-medium w-10 text-right ${muted}`}>
+        <span
+          className={`shrink-0 text-sm font-medium w-10 text-right ${
+            isCompleted ? "text-completed" : "text-muted"
+          }`}
+        >
           {isCompleted || progress.progressPercent !== null
             ? `${Math.round(clampedPercent)}%`
             : "—"}
@@ -122,23 +132,23 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
 
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="flex flex-col gap-0.5">
-          <span className={`${muted} uppercase tracking-wide`}>Current</span>
-          <span className={`font-semibold ${heading}`}>
+          <span className="text-muted uppercase tracking-wide">Current</span>
+          <span className="font-semibold text-text">
             {formatValue(progress.currentValue, goal.metricType)}
           </span>
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className={`${muted} uppercase tracking-wide`}>Target</span>
-          <span className={`font-semibold ${heading}`}>
+          <span className="text-muted uppercase tracking-wide">Target</span>
+          <span className="font-semibold text-text">
             {formatValue(progress.targetValue, goal.metricType)}
           </span>
-          <span className={muted}>by {formatDate(goal.targetDate)}</span>
+          <span className="text-muted">by {formatDate(goal.targetDate)}</span>
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className={`${muted} uppercase tracking-wide`}>
+          <span className="text-muted uppercase tracking-wide">
             {isCompleted ? "Completed" : "Projected"}
           </span>
-          <span className={`font-semibold ${heading}`}>
+          <span className="font-semibold text-text">
             {goalDateCaption({
               isCompleted,
               completedAt: goal.completedAt,
@@ -157,7 +167,9 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
               href={`/api/files/${file.id}`}
               target="_blank"
               rel="noreferrer"
-              className="h-16 w-16 overflow-hidden rounded-lg border border-white/10"
+              className={`h-16 w-16 overflow-hidden rounded-lg border ${
+                isCompleted ? "border-completed-border" : "border-border"
+              }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -172,16 +184,14 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
 
       <div
         className={`flex items-center justify-between gap-2 border-t pt-3 ${
-          isCompleted ? "border-white/15" : "border-border"
+          isCompleted ? "border-completed-border" : "border-border"
         }`}
       >
         <button
           type="button"
           onClick={onDelete}
-          className={`text-sm transition-colors px-2 py-1.5 rounded-lg ${
-            isCompleted
-              ? "text-white/70 hover:text-white hover:bg-negative/40"
-              : "text-muted hover:text-negative hover:bg-negative/10"
+          className={`text-sm transition-colors px-2 py-1.5 rounded-lg hover:text-negative hover:bg-negative/10 ${
+            isCompleted ? "text-text" : "text-muted"
           }`}
         >
           Delete
@@ -190,11 +200,7 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
           <button
             type="button"
             onClick={onEdit}
-            className={`text-sm font-medium px-3 py-1.5 rounded-lg border transition-colors ${
-              isCompleted
-                ? "border-white/30 text-white hover:bg-white/10"
-                : "border-border-strong text-text hover:bg-bg-hover"
-            }`}
+            className="text-sm font-medium px-3 py-1.5 rounded-lg border border-border-strong text-text hover:bg-bg-hover transition-colors"
           >
             Edit
           </button>

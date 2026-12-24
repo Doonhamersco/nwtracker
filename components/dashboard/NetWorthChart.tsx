@@ -230,7 +230,7 @@ export function NetWorthChart({
             >
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: on ? item.color : "#64748b" }}
+                style={{ backgroundColor: on ? item.color : palette.muted }}
               />
               {item.label}
             </button>
@@ -257,7 +257,7 @@ export function NetWorthChart({
         >
           <span
             className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: showEvents ? accentColor : "#64748b" }}
+            style={{ backgroundColor: showEvents ? accentColor : palette.muted }}
           />
           Events
         </button>

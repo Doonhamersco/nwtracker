@@ -9,7 +9,7 @@ interface CardProps {
 
 const variantClasses = {
   default: "bg-bg-card border-border",
-  completed: "bg-accent/15 border-accent/40",
+  completed: "bg-completed-bg border-completed-border",
   inset: "bg-bg-base border-border",
 };
 
