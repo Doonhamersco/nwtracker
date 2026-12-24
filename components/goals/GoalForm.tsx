@@ -50,6 +50,7 @@ export const METRIC_TYPE_OPTIONS = [
 const ACCOUNT_CATEGORIES = [
   { value: "CASH", label: "Cash" },
   { value: "ISA", label: "ISA" },
+  { value: "LISA", label: "Lifetime ISA" },
   { value: "CRYPTO", label: "Crypto" },
   { value: "VEHICLE", label: "Vehicle" },
   { value: "STUDENT_LOAN", label: "Student Loan" },

@@ -16,6 +16,7 @@ interface CategoryBreakdownBarProps {
 
 const CATEGORY_COLORS: Record<string, string> = {
   ISA: "#5eead4",
+  LISA: "#2dd4bf",
   CRYPTO: "#38bdf8",
   VEHICLE: "#94a3b8",
   PENSION: "#6ee7b7",
@@ -28,6 +29,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 const CATEGORY_LABELS: Record<string, string> = {
   CASH: "Cash",
   ISA: "ISA",
+  LISA: "Lifetime ISA",
   CRYPTO: "Crypto",
   VEHICLE: "Vehicle",
   PENSION: "Pension",

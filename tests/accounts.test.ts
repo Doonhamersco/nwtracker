@@ -71,6 +71,16 @@ describe("createAccount", () => {
     });
     expect(row.wrapper).toBe("SIPP");
   });
+
+  it("stores a Lifetime ISA wrapper", () => {
+    const row = createAccount({
+      name: "Chase LISA",
+      type: "ASSET",
+      category: "LISA",
+    });
+    expect(row.category).toBe("LISA");
+    expect(row.wrapper).toBe("LISA");
+  });
 });
 
 describe("listAccounts", () => {

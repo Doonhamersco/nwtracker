@@ -15,6 +15,13 @@ import {
   projectCareer,
   type CareerPlanAssumptions,
 } from "@/lib/engine/career-projection";
+import {
+  DEFAULT_INCREMENT_START,
+  DEFAULT_MONTHLY_POST_TAX,
+  DEFAULT_PAY_AWARD_RATE,
+  SPPA_PENSION_RATE,
+  isLegacyDefaultPayScale,
+} from "@/lib/engine/police-pay";
 
 export type CareerPlanRow = typeof careerPlans.$inferSelect;
 export type { PlanActuals, PlanPayload };
@@ -46,6 +53,10 @@ export function rowToAssumptions(row: CareerPlanRow): CareerPlanAssumptions {
     commuteFraction: row.commuteFraction,
     payScale: parsePayScale(row.payScaleJson),
     projectionYears: row.projectionYears,
+    payAwardRate: row.payAwardRate ?? DEFAULT_PAY_AWARD_RATE,
+    incrementStartDate: row.incrementStartDate ?? DEFAULT_INCREMENT_START,
+    studentLoanEnabled: row.studentLoanEnabled ?? true,
+    monthlyPostTaxDeduction: row.monthlyPostTaxDeduction ?? DEFAULT_MONTHLY_POST_TAX,
   };
 }
 
@@ -67,6 +78,10 @@ function insertDefaults(): CareerPlanRow {
       commuteFraction: defaults.commuteFraction,
       payScaleJson: JSON.stringify(defaults.payScale),
       projectionYears: defaults.projectionYears,
+      payAwardRate: defaults.payAwardRate,
+      incrementStartDate: defaults.incrementStartDate,
+      studentLoanEnabled: defaults.studentLoanEnabled,
+      monthlyPostTaxDeduction: defaults.monthlyPostTaxDeduction,
     })
     .run();
   const [row] = db
@@ -77,13 +92,41 @@ function insertDefaults(): CareerPlanRow {
   return row;
 }
 
+function upgradeLegacyDefaults(row: CareerPlanRow): CareerPlanRow {
+  const payScale = parsePayScale(row.payScaleJson);
+  const patch: Partial<CareerPlanRow> = {};
+  if (row.policeContributionRate === 0.1344) {
+    patch.policeContributionRate = SPPA_PENSION_RATE;
+  }
+  if (row.scottishHigherRateThreshold === 43_663) {
+    patch.scottishHigherRateThreshold = 43_662;
+  }
+  if (isLegacyDefaultPayScale(payScale)) {
+    patch.payScaleJson = JSON.stringify(defaultAssumptions().payScale);
+  }
+  if (Object.keys(patch).length === 0) return row;
+  db.update(careerPlans)
+    .set({
+      ...patch,
+      updatedAt: new Date().toISOString().replace("T", " ").slice(0, 19),
+    })
+    .where(eq(careerPlans.id, CAREER_PLAN_ID))
+    .run();
+  const [updated] = db
+    .select()
+    .from(careerPlans)
+    .where(eq(careerPlans.id, CAREER_PLAN_ID))
+    .all();
+  return updated ?? row;
+}
+
 export function getCareerPlanRow(): CareerPlanRow {
   const [row] = db
     .select()
     .from(careerPlans)
     .where(eq(careerPlans.id, CAREER_PLAN_ID))
     .all();
-  return row ?? insertDefaults();
+  return upgradeLegacyDefaults(row ?? insertDefaults());
 }
 
 function accountIdsForPots(): { isaIds: Set<string>; sippIds: Set<string> } {
@@ -93,7 +136,10 @@ function accountIdsForPots(): { isaIds: Set<string>; sippIds: Set<string> } {
       .filter(
         (a) =>
           a.wrapper === "STOCKS_ISA" ||
-          (a.category === "ISA" && a.wrapper !== "CASH_ISA" && a.wrapper !== "SIPP")
+          (a.category === "ISA" &&
+            a.wrapper !== "CASH_ISA" &&
+            a.wrapper !== "SIPP" &&
+            a.wrapper !== "LISA")
       )
       .map((a) => a.id)
   );
@@ -194,6 +240,16 @@ export function updateCareerPlan(input: UpdateCareerPlanInput): PlanPayload {
       ...(input.commuteFraction !== undefined && { commuteFraction: input.commuteFraction }),
       ...(input.payScale !== undefined && { payScaleJson: JSON.stringify(input.payScale) }),
       ...(input.projectionYears !== undefined && { projectionYears: input.projectionYears }),
+      ...(input.payAwardRate !== undefined && { payAwardRate: input.payAwardRate }),
+      ...(input.incrementStartDate !== undefined && {
+        incrementStartDate: input.incrementStartDate,
+      }),
+      ...(input.studentLoanEnabled !== undefined && {
+        studentLoanEnabled: input.studentLoanEnabled,
+      }),
+      ...(input.monthlyPostTaxDeduction !== undefined && {
+        monthlyPostTaxDeduction: input.monthlyPostTaxDeduction,
+      }),
       updatedAt: new Date().toISOString().replace("T", " ").slice(0, 19),
     })
     .where(eq(careerPlans.id, CAREER_PLAN_ID))

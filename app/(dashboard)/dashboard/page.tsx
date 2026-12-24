@@ -13,6 +13,7 @@ import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import { buildDashboardSeries } from "@/lib/dashboard-kpis";
 import { withCurrentPhysicalAssets } from "@/lib/engine/net-worth";
 import { activeMonthlyTotal } from "@/lib/subscriptions-math";
+import { getLisaTracker } from "@/lib/services/lisa";
 
 export const metadata = {
   title: "Dashboard — nwTracker",
@@ -143,6 +144,7 @@ export default async function DashboardPage() {
         category: asset.category,
         valueGbp: asset.valueGbp,
       }))}
+      initialLisa={getLisaTracker()}
     />
   );
 }
