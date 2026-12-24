@@ -7,7 +7,6 @@ import {
   Dumbbell,
   Wallet,
   Gem,
-  ReceiptPoundSterling,
   CreditCard,
   Film,
   Target,
@@ -49,7 +48,6 @@ const navSections: Array<{
     items: [
       { href: "/assets", label: "Accounts", icon: Wallet },
       { href: "/finance/assets", label: "Assets", icon: Gem },
-      { href: "/spending", label: "Spending", icon: ReceiptPoundSterling },
       { href: "/expenses", label: "Expenses", icon: CreditCard },
     ],
   },
@@ -93,8 +91,8 @@ export default function NavSidebar({ onClose }: { onClose?: () => void }) {
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navSections.map((section) => (
-          <div key={section.label ?? "start"} className="pb-2">
+        {navSections.map((section, index) => (
+          <div key={section.label ?? `section-${index}`} className="pb-2">
             {section.label && (
               <p className="px-3 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
                 {section.label}

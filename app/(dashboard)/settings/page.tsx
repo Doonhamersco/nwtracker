@@ -296,6 +296,7 @@ function SettingsPageInner() {
                           <option value="NONE">None</option>
                           <option value="STOCKS_ISA">S&S ISA</option>
                           <option value="CASH_ISA">Cash ISA</option>
+                          <option value="LISA">Lifetime ISA</option>
                           <option value="SIPP">SIPP</option>
                         </select>
                       </td>

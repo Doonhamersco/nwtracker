@@ -40,7 +40,9 @@ export function createAccount(input: CreateAccountInput): AccountRow {
       institution: input.institution ?? null,
       notes: input.notes ?? null,
       sortOrder: input.sortOrder ?? 0,
-      wrapper: input.wrapper ?? "NONE",
+      wrapper:
+        input.wrapper ??
+        (input.category === "LISA" ? "LISA" : "NONE"),
       isActive: true,
     })
     .run();
