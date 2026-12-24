@@ -19,7 +19,7 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const snapshots: SnapshotSummary[] = getSnapshotHistory(120);
+  const snapshots: SnapshotSummary[] = getSnapshotHistory(600);
 
   // Only committed (non-partial) snapshots carry valuations and net worth
   const committedSnapshots = [...snapshots]
