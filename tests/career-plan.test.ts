@@ -33,66 +33,67 @@ describe("compoundFutureValue", () => {
 });
 
 describe("police CARE", () => {
-  it("uses a 10-point Constable scale from 34k to 55k", () => {
-    expect(DEFAULT_CONSTABLE_PAY_SCALE[0]).toBe(34_000);
-    expect(DEFAULT_CONSTABLE_PAY_SCALE[9]).toBe(55_000);
-    expect(salaryForServiceYear(DEFAULT_CONSTABLE_PAY_SCALE, 11)).toBe(55_000);
+  it("uses the PNBS 2026/27 Constable scale from point 0 to 11", () => {
+    expect(DEFAULT_CONSTABLE_PAY_SCALE[0]).toBe(34_001);
+    expect(DEFAULT_CONSTABLE_PAY_SCALE[11]).toBe(54_597);
+    expect(salaryForServiceYear(DEFAULT_CONSTABLE_PAY_SCALE, 13)).toBe(54_597);
   });
 
-  it("accrues ~£28k/year after 30 years with no promotion", () => {
+  it("accrues ~£27.6k/year after 30 years with no promotion", () => {
     const accrued = accruedAnnualPension(DEFAULT_CONSTABLE_PAY_SCALE, 55.3, 30);
-    expect(Math.round(accrued)).toBe(27_939);
+    expect(Math.round(accrued)).toBe(27_611);
   });
 
-  it("commutes 25% at factor 12 into ~£21k + ~£84k", () => {
+  it("commutes 25% at factor 12 into ~£21k + ~£83k", () => {
     const accrued = accruedAnnualPension(DEFAULT_CONSTABLE_PAY_SCALE, 55.3, 30);
     const { reducedAnnual, lumpSum } = commutePension(accrued, 12, 0.25);
-    expect(Math.round(reducedAnnual)).toBe(20_954);
-    expect(Math.round(lumpSum)).toBe(83_816);
+    expect(Math.round(reducedAnnual)).toBe(20_708);
+    expect(Math.round(lumpSum)).toBe(82_832);
   });
 });
 
 describe("sipp top-slice", () => {
   it("is zero at £44k because the police contribution already pulls taxable pay below the band", () => {
-    expect(sippTopSliceAnnual(44_000, 0.1344, 43_663)).toBe(0);
+    expect(sippTopSliceAnnual(44_000, 0.137, 43_662)).toBe(0);
   });
 
-  it("is about £310–£330/mo at top Constable £55k", () => {
-    const annual = sippTopSliceAnnual(55_000, 0.1344, 43_663);
-    expect(annual / 12).toBeGreaterThan(300);
-    expect(annual / 12).toBeLessThan(340);
-    expect(annual).toBeCloseTo(3_945, 0);
+  it("is about £288/mo at top Constable £54,597", () => {
+    const annual = sippTopSliceAnnual(54_597, 0.137, 43_662);
+    expect(annual / 12).toBeGreaterThan(270);
+    expect(annual / 12).toBeLessThan(310);
+    expect(annual).toBeCloseTo(3_455, 0);
   });
 });
 
 describe("take-home cashflow", () => {
-  it("year 1 take-home is in the ballpark of Gemini’s £2,085", () => {
+  it("year 1 take-home is £1,974.58 at point 0 after Plan 4 and £50", () => {
     const monthly = monthlyTakeHome({
-      grossAnnual: 34_000,
-      policeContributionRate: 0.1344,
+      grossAnnual: 34_001,
+      policeContributionRate: 0.137,
       sippAnnual: 0,
-      higherRateThreshold: 43_663,
+      higherRateThreshold: 43_662,
+      studentLoan: true,
+      monthlyPostTaxDeduction: 50,
     });
-    expect(monthly).toBeGreaterThan(1_900);
-    expect(monthly).toBeLessThan(2_200);
+    expect(monthly).toBe(1_974.58);
   });
 
   it("year 10 take-home still rises vs year 5 after the SIPP top-slice", () => {
     const y5 = monthlyTakeHome({
       grossAnnual: salaryForServiceYear(DEFAULT_CONSTABLE_PAY_SCALE, 5),
-      policeContributionRate: 0.1344,
+      policeContributionRate: 0.137,
       sippAnnual: sippTopSliceAnnual(
         salaryForServiceYear(DEFAULT_CONSTABLE_PAY_SCALE, 5),
-        0.1344,
-        43_663
+        0.137,
+        43_662
       ),
-      higherRateThreshold: 43_663,
+      higherRateThreshold: 43_662,
     });
     const y10 = monthlyTakeHome({
-      grossAnnual: 55_000,
-      policeContributionRate: 0.1344,
-      sippAnnual: sippTopSliceAnnual(55_000, 0.1344, 43_663),
-      higherRateThreshold: 43_663,
+      grossAnnual: 54_597,
+      policeContributionRate: 0.137,
+      sippAnnual: sippTopSliceAnnual(54_597, 0.137, 43_662),
+      higherRateThreshold: 43_662,
     });
     expect(y10).toBeGreaterThan(y5);
   });
@@ -106,7 +107,7 @@ describe("projectCareer ages", () => {
     expect(year30?.age).toBe(51);
     expect(
       Math.round(projection.milestones.find((m) => m.serviceYear === 30)?.policeAccruedAnnual ?? 0)
-    ).toBe(27_939);
+    ).toBe(27_611);
   });
 
   it("carries current ISA actuals into the forward path", () => {

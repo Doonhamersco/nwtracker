@@ -178,7 +178,7 @@ describe("proxy route protection", () => {
     ).toBe("allow")
     expect(
       proxyDecision({
-        pathname: "/preview/spending",
+        pathname: "/preview/overview",
         isLoggedIn: false,
         nodeEnv: "test",
       })

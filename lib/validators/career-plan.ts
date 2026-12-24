@@ -18,6 +18,10 @@ export const updateCareerPlanSchema = z.object({
   commuteFraction: z.number().min(0).max(1).optional(),
   payScale: z.array(z.number().positive()).min(1).max(20).optional(),
   projectionYears: z.number().int().min(1).max(50).optional(),
+  payAwardRate: z.number().min(0).max(0.2).optional(),
+  incrementStartDate: isoDate.optional(),
+  studentLoanEnabled: z.boolean().optional(),
+  monthlyPostTaxDeduction: z.number().min(0).max(5_000).optional(),
 });
 
 export type UpdateCareerPlanInput = z.infer<typeof updateCareerPlanSchema>;

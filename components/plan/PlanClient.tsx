@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import {
   CartesianGrid,
   ComposedChart,
@@ -16,6 +16,7 @@ import {
 import { Compass, Landmark, PiggyBank, Vault } from "lucide-react"
 import { Card } from "@/components/ui/Card"
 import { gbp, pct } from "@/components/plan/money"
+import { TakeHomeForecast } from "@/components/plan/TakeHomeForecast"
 import {
   plannedPathFromZero,
   projectCareer,
@@ -38,53 +39,29 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-export default function PlanClient() {
-  const [payload, setPayload] = useState<PlanPayload | null>(null)
-  const [draft, setDraft] = useState<CareerPlanAssumptions | null>(null)
-  const [loading, setLoading] = useState(true)
+export default function PlanClient({
+  initialPayload,
+}: {
+  initialPayload: PlanPayload
+}) {
+  const [payload, setPayload] = useState<PlanPayload>(initialPayload)
+  const [draft, setDraft] = useState<CareerPlanAssumptions>(initialPayload.assumptions)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showAllCashflow, setShowAllCashflow] = useState(false)
   const [showAssumptions, setShowAssumptions] = useState(false)
 
-  async function load() {
-    try {
-      setError(null)
-      const res = await fetch("/api/plan")
-      if (!res.ok) throw new Error("Failed to load plan")
-      const data = (await res.json()) as PlanPayload
-      setPayload(data)
-      setDraft(data.assumptions)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
-
-  const actuals: PlanActuals = payload?.actuals ?? {
-    isaGbp: 0,
-    sippGbp: 0,
-    isaHistory: [],
-    sippHistory: [],
-  }
+  const actuals: PlanActuals = payload.actuals
 
   const projection = useMemo(() => {
-    if (!draft) return null
     return projectCareer(draft, { isaGbp: actuals.isaGbp, sippGbp: actuals.sippGbp }, todayIso())
   }, [draft, actuals.isaGbp, actuals.sippGbp])
 
   const planned = useMemo(() => {
-    if (!draft) return []
     return plannedPathFromZero(draft)
   }, [draft])
 
   async function save() {
-    if (!draft) return
     setSaving(true)
     setError(null)
     try {
@@ -108,20 +85,7 @@ export default function PlanClient() {
   }
 
   function patchDraft(partial: Partial<CareerPlanAssumptions>) {
-    setDraft((prev) => (prev ? { ...prev, ...partial } : prev))
-  }
-
-  if (loading || !draft || !projection) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="h-12 w-64 animate-pulse rounded-xl bg-bg-card" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-48 animate-pulse rounded-2xl bg-bg-card" />
-          ))}
-        </div>
-      </div>
-    )
+    setDraft((prev) => ({ ...prev, ...partial }))
   }
 
   const year30 = projection.years.find((y) => y.serviceYear === 30)
@@ -158,8 +122,8 @@ export default function PlanClient() {
         <div>
           <h1 className="font-display text-3xl font-medium tracking-tight text-text">Plan</h1>
           <p className="mt-1 text-sm text-muted">
-            Police Scotland CARE pension, Stocks &amp; Shares ISA, and a SIPP that only
-            shelters the Scottish 42% top-slice. Figures in today&apos;s money.
+            Constable take-home from the 2026/27 scale, CARE pension, Stocks &amp; Shares ISA,
+            and a SIPP that only shelters the Scottish 42% top-slice.
           </p>
         </div>
         <div className="flex gap-2">
@@ -232,6 +196,40 @@ export default function PlanClient() {
                 className={inputClass}
               />
             </Field>
+            <Field label="April pay award">
+              <input
+                type="number"
+                step="0.001"
+                value={draft.payAwardRate}
+                onChange={(e) => patchDraft({ payAwardRate: Number(e.target.value) })}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Increment start">
+              <input
+                type="date"
+                value={draft.incrementStartDate}
+                onChange={(e) => patchDraft({ incrementStartDate: e.target.value })}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Monthly post-tax deduction">
+              <input
+                type="number"
+                step="1"
+                value={draft.monthlyPostTaxDeduction}
+                onChange={(e) => patchDraft({ monthlyPostTaxDeduction: Number(e.target.value) })}
+                className={inputClass}
+              />
+            </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm text-muted">
+              <input
+                type="checkbox"
+                checked={draft.studentLoanEnabled}
+                onChange={(e) => patchDraft({ studentLoanEnabled: e.target.checked })}
+              />
+              Plan 4 student loan
+            </label>
             <Field label="Accrual divisor (CARE)">
               <input
                 type="number"
@@ -286,7 +284,7 @@ export default function PlanClient() {
               />
             </Field>
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className={labelClass}>Constable pay scale (one annual salary per year, then holds)</label>
+              <label className={labelClass}>Constable pay scale (point 0–11, then holds)</label>
               <textarea
                 value={draft.payScale.join("\n")}
                 onChange={(e) => {
@@ -313,6 +311,17 @@ export default function PlanClient() {
           </div>
         </Card>
       )}
+
+      <TakeHomeForecast
+        assumptions={{
+          incrementStart: draft.incrementStartDate,
+          payAwardRate: draft.payAwardRate,
+          pensionRate: draft.policeContributionRate,
+          studentLoan: draft.studentLoanEnabled,
+          monthlyPostTaxDeduction: draft.monthlyPostTaxDeduction,
+          payScale: draft.payScale,
+        }}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
