@@ -8,6 +8,7 @@ import { DebtToggle } from "@/components/dashboard/DebtToggle";
 import { HideAssetsToggle } from "@/components/dashboard/HideAssetsToggle";
 import { HeroTotal } from "@/components/dashboard/HeroTotal";
 import { NetWorthChart, type NotableEvent } from "@/components/dashboard/NetWorthChart";
+import { ReturnChart } from "@/components/dashboard/ReturnChart";
 import { CategoryBreakdownBar } from "@/components/dashboard/CategoryBreakdownBar";
 import { AssetsTable } from "@/components/dashboard/AssetsTable";
 import { NotableEventsManager } from "@/components/dashboard/NotableEventsManager";
@@ -313,6 +314,15 @@ export function DashboardClient({
           />
         </div>
       </Card>
+
+      <ReturnChart
+        snapshots={chartSnapshots.map((snapshot) => ({
+          snapshotId: snapshot.id,
+          takenAt: snapshot.takenAt,
+          netWorthGbp: snapshot.netWorthGbp,
+          isPartial: snapshot.isPartial,
+        }))}
+      />
 
       <FitnessLink summary={fitnessSummary} />
 
