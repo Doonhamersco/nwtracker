@@ -19,28 +19,41 @@ interface R2Config {
   bucket: string;
 }
 
-export function getR2Config(): R2Config {
-  const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  const bucket = process.env.R2_BUCKET;
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
+function requiredEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
     throw new Error("R2 is not configured");
   }
-  return { accountId, accessKeyId, secretAccessKey, bucket };
+  return value;
 }
 
-function getClient(): { client: S3Client; bucket: string } {
-  const cfg = getR2Config();
-  const client = new S3Client({
+export function getR2Config(): R2Config {
+  return {
+    accountId: requiredEnv("R2_ACCOUNT_ID"),
+    accessKeyId: requiredEnv("R2_ACCESS_KEY_ID"),
+    secretAccessKey: requiredEnv("R2_SECRET_ACCESS_KEY"),
+    bucket: requiredEnv("R2_BUCKET"),
+  };
+}
+
+export function createR2S3Client(cfg: R2Config = getR2Config()): S3Client {
+  return new S3Client({
     region: "auto",
     endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: cfg.accessKeyId,
       secretAccessKey: cfg.secretAccessKey,
     },
+    // AWS SDK v3.729+ defaults to WHEN_SUPPORTED, which injects CRC32 checksum
+    // headers/query params that Cloudflare R2 rejects with SignatureDoesNotMatch.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
-  return { client, bucket: cfg.bucket };
+}
+
+function getClient(): { client: S3Client; bucket: string } {
+  const cfg = getR2Config();
+  return { client: createR2S3Client(cfg), bucket: cfg.bucket };
 }
 
 function corsOrigins(): string[] {
@@ -62,8 +75,16 @@ function corsOrigins(): string[] {
 
 let corsEnsured = false;
 
+export function resetR2CorsStateForTests(): void {
+  corsEnsured = false;
+}
+
 export async function ensureR2Cors(): Promise<void> {
   if (corsEnsured) return;
+  if (process.env.VITEST) {
+    corsEnsured = true;
+    return;
+  }
   const { client, bucket } = getClient();
   try {
     await client.send(
@@ -145,6 +166,8 @@ export async function uploadObjectStream(
   const owned = scopedDiaryObjectKey(key, "write");
   const { client, bucket } = getClient();
   const nodeStream = Readable.fromWeb(body as Parameters<typeof Readable.fromWeb>[0]);
+  // The shared client uses WHEN_REQUIRED checksums, so Upload does not add CRC32
+  // trailing checksums that R2 rejects on multipart and single-part puts.
   const upload = new Upload({
     client,
     params: {
@@ -155,6 +178,7 @@ export async function uploadObjectStream(
     },
     queueSize: 1,
     partSize: 8 * 1024 * 1024,
+    leavePartsOnError: false,
   });
   await upload.done();
 }

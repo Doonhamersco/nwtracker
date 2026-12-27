@@ -34,7 +34,7 @@ function log(overrides: Partial<Parameters<typeof createFilmLog>[0]> = {}) {
     releaseYear: 2010,
     posterUrl: "https://example.com/inception.jpg",
     watchedDate: "2026-12-20",
-    rating: 4.5,
+    rating: 9,
     liked: true,
     rewatch: false,
     tags: ["cinema 26", "imax"],
@@ -47,12 +47,12 @@ describe("film logs", () => {
   it("creates, updates, lists, and removes a film", () => {
     const created = log();
     expect(created.title).toBe("Inception");
-    expect(created.rating).toBe(4.5);
+    expect(created.rating).toBe(9);
     expect(created.tags).toEqual(["cinema 26", "imax"]);
     expect(created.liked).toBe(true);
 
-    const updated = updateFilmLog(created.id, { rating: 5, review: null, rewatch: true });
-    expect(updated.rating).toBe(5);
+    const updated = updateFilmLog(created.id, { rating: 10, review: null, rewatch: true });
+    expect(updated.rating).toBe(10);
     expect(updated.review).toBeNull();
     expect(updated.rewatch).toBe(true);
     expect(listFilmLogs()).toHaveLength(1);
@@ -68,7 +68,7 @@ describe("film logs", () => {
       title: "Dune: Part Two",
       releaseYear: 2024,
       watchedDate: "2026-11-02",
-      rating: 5,
+      rating: 10,
       liked: false,
       tags: ["imax"],
       review: null,
@@ -77,7 +77,7 @@ describe("film logs", () => {
       title: "The Drama",
       releaseYear: 2026,
       watchedDate: "2026-12-01",
-      rating: 3.5,
+      rating: 7,
       tags: ["cinema 26"],
       review: "Sharp and uncomfortable.",
     });
@@ -91,8 +91,8 @@ describe("film logs", () => {
   });
 
   it("sorts by watched date, rating, title, and liked", () => {
-    log({ title: "Zulu", watchedDate: "2026-01-01", rating: 2, liked: false, tags: [] });
-    log({ title: "Alien", watchedDate: "2026-06-01", rating: 5, liked: true, tags: [] });
+    log({ title: "Zulu", watchedDate: "2026-01-01", rating: 4, liked: false, tags: [] });
+    log({ title: "Alien", watchedDate: "2026-06-01", rating: 10, liked: true, tags: [] });
     log({ title: "Moon", watchedDate: "2026-03-01", rating: null, liked: false, tags: [] });
 
     expect(listFilmLogs({ sort: "newest" }).map((film) => film.title)).toEqual([
@@ -119,14 +119,14 @@ describe("film logs", () => {
   });
 
   it("computes totals, this-year count, and average rating", () => {
-    log({ watchedDate: "2026-12-20", rating: 4 });
-    log({ title: "Heat", watchedDate: "2025-05-01", rating: 5, tags: [] });
+    log({ watchedDate: "2026-12-20", rating: 8 });
+    log({ title: "Heat", watchedDate: "2025-05-01", rating: 10, tags: [] });
     log({ title: "Unrated", watchedDate: "2026-02-02", rating: null, tags: [] });
 
     expect(filmStats(new Date("2026-12-27T12:00:00Z"))).toEqual({
       total: 3,
       thisYear: 2,
-      averageRating: 4.5,
+      averageRating: 9,
     });
   });
 
@@ -141,7 +141,7 @@ describe("film routes", () => {
     const bad = await POST(
       new NextRequest("http://localhost/api/films", {
         method: "POST",
-        body: JSON.stringify({ title: "", watchedDate: "2026-12-27", rating: 4.2 }),
+        body: JSON.stringify({ title: "", watchedDate: "2026-12-27", rating: 4.5 }),
       })
     );
     expect(bad.status).toBe(422);
@@ -154,7 +154,7 @@ describe("film routes", () => {
           title: "Inception",
           releaseYear: 2010,
           watchedDate: "2026-12-20",
-          rating: 4.5,
+          rating: 9,
           liked: true,
           tags: ["cinema 26"],
           review: "Still holds up.",
@@ -180,7 +180,7 @@ describe("film routes", () => {
       new NextRequest("http://localhost/api/films/" + film.id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating: 5 }),
+        body: JSON.stringify({ rating: 10 }),
       }),
       { params: Promise.resolve({ id: film.id }) }
     );

@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { Heart, Pencil, RotateCcw, Trash2, X } from "lucide-react"
 import { FilmPoster } from "./FilmPoster"
-import { StarRatingDisplay } from "./StarRating"
+import { RatingDisplay } from "./Rating"
 import type { FilmLog } from "./types"
 
 export function FilmDetailSheet({
@@ -53,7 +53,7 @@ export function FilmDetailSheet({
             <div className="min-w-0">
               <p className="text-sm text-muted">{film.releaseYear ?? "Year unknown"}</p>
               <div className="mt-2">
-                <StarRatingDisplay rating={film.rating} className="text-base" />
+                <RatingDisplay rating={film.rating} className="text-base" />
               </div>
               <p className="mt-3 text-sm text-text">Watched {formatWatched(film.watchedDate)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
