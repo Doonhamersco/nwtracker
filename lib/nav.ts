@@ -19,7 +19,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Finance",
     items: [
       { href: "/finance/assets", label: "Assets" },
-      { href: "/spending", label: "Spending" },
       { href: "/expenses", label: "Expenses" },
     ],
   },
