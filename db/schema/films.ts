@@ -7,7 +7,7 @@ export const filmLogs = sqliteTable("film_logs", {
   releaseYear: integer("release_year"),
   posterUrl: text("poster_url"),
   watchedDate: text("watched_date").notNull(), // ISO date YYYY-MM-DD
-  rating: real("rating"), // 0.5–5.0 in half-star steps, or null if unrated
+  rating: real("rating"), // 1–10 integer, or null if unrated
   liked: integer("liked", { mode: "boolean" }).notNull().default(false),
   rewatch: integer("rewatch", { mode: "boolean" }).notNull().default(false),
   tags: text("tags").notNull().default("[]"), // JSON string array

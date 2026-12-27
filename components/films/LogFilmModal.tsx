@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Heart, Search, X } from "lucide-react"
 import { FilmPoster } from "./FilmPoster"
-import { StarRatingInput } from "./StarRating"
+import { RatingInput } from "./Rating"
 import type { FilmDraft, FilmLog, FilmSearchHit } from "./types"
 
 const inputClass =
@@ -267,7 +267,7 @@ export function LogFilmModal({
 
             <div>
               <label className={labelClass}>Rating</label>
-              <StarRatingInput
+              <RatingInput
                 value={draft.rating}
                 onChange={(rating) => setDraft({ ...draft, rating })}
               />

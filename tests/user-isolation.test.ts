@@ -99,7 +99,7 @@ describe("per-user data isolation", () => {
       createFilmLog({
         title: "Inception",
         watchedDate: "2026-12-20",
-        rating: 4.5,
+        rating: 9,
         tags: ["cinema 26"],
       })
     );
@@ -118,7 +118,7 @@ describe("per-user data isolation", () => {
     expect(runAsUser(OWNER, () => listFilmLogs().map((film) => film.title))).toEqual(["Inception"]);
     expect(
       runAsUser(DAD, () =>
-        createFilmLog({ title: "Heat", watchedDate: "2026-11-01", rating: 5 })
+        createFilmLog({ title: "Heat", watchedDate: "2026-11-01", rating: 10 })
       ).title
     ).toBe("Heat");
     expect(runAsUser(OWNER, () => listFilmLogs().map((film) => film.title))).toEqual(["Inception"]);
