@@ -117,6 +117,7 @@ describe("exportToJson", () => {
     expect(Array.isArray(payload.subscriptions)).toBe(true);
     expect(Array.isArray(payload.careerPlans)).toBe(true);
     expect(Array.isArray(payload.physicalAssets)).toBe(true);
+    expect(Array.isArray(payload.films)).toBe(true);
   });
 });
 
