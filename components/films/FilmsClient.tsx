@@ -5,7 +5,7 @@ import { AlignLeft, Clapperboard, Heart, RotateCcw, Search } from "lucide-react"
 import { FilmDetailSheet } from "./FilmDetailSheet"
 import { FilmPoster } from "./FilmPoster"
 import { LogFilmModal, draftToPayload } from "./LogFilmModal"
-import { StarRatingDisplay } from "./StarRating"
+import { FilmRatingDisplay } from "./FilmRating"
 import type { FilmDraft, FilmLog, FilmSearchHit, FilmSort, FilmStats, FilmTab } from "./types"
 
 const SORTS: Array<{ value: FilmSort; label: string }> = [
@@ -175,7 +175,7 @@ export function FilmsClient({
         <span>
           avg{" "}
           <span className="font-medium text-text">
-            {stats.averageRating == null ? "—" : stats.averageRating.toFixed(1)}
+            {stats.averageRating == null ? "—" : `${stats.averageRating.toFixed(1)}/10`}
           </span>
         </span>
       </div>
@@ -281,7 +281,7 @@ export function FilmsClient({
             >
               <FilmPoster title={film.title} year={film.releaseYear} posterUrl={film.posterUrl} />
               <div className="mt-1 flex min-h-4 items-center gap-1">
-                <StarRatingDisplay rating={film.rating} />
+                <FilmRatingDisplay rating={film.rating} compact />
                 {film.liked && <Heart size={10} className="text-rose-500" fill="currentColor" />}
                 {film.review && <AlignLeft size={10} className="text-muted" />}
               </div>
@@ -319,7 +319,7 @@ export function FilmsClient({
                       )}
                     </p>
                     <div className="mt-1 flex items-center gap-1.5">
-                      <StarRatingDisplay rating={film.rating} />
+                      <FilmRatingDisplay rating={film.rating} />
                       {film.liked && <Heart size={12} className="text-rose-500" fill="currentColor" />}
                     </div>
                   </div>
@@ -427,7 +427,7 @@ function DiaryList({
                     )}
                   </p>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <StarRatingDisplay rating={film.rating} />
+                    <FilmRatingDisplay rating={film.rating} />
                     {film.liked && <Heart size={11} className="text-rose-500" fill="currentColor" />}
                     {film.rewatch && <RotateCcw size={11} className="text-muted" />}
                     {film.review && <AlignLeft size={11} className="text-muted" />}

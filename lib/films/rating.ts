@@ -8,16 +8,25 @@ export const FILM_SORTS = [
 
 export type FilmSort = (typeof FILM_SORTS)[number];
 
-export function isHalfStarRating(value: number): boolean {
+export const FILM_RATING_MIN = 0.5;
+export const FILM_RATING_MAX = 10;
+
+export function isTenPointRating(value: number): boolean {
   if (!Number.isFinite(value)) return false;
-  if (value < 0.5 || value > 5) return false;
+  if (value < FILM_RATING_MIN || value > FILM_RATING_MAX) return false;
   return Math.abs(value * 2 - Math.round(value * 2)) < 1e-9;
 }
 
-export function formatStarRating(rating: number | null | undefined): string {
+export function formatTenPointScore(rating: number): string {
+  const rounded = Math.round(rating * 2) / 2;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+export function formatTenPointRating(rating: number | null | undefined): string {
   if (rating == null) return "";
-  const halves = Math.round(rating * 2);
-  const full = Math.floor(halves / 2);
-  const half = halves % 2 === 1;
-  return `${"★".repeat(full)}${half ? "½" : ""}`;
+  return `${formatTenPointScore(rating)}/10`;
+}
+
+export function isHalfStepRating(value: number): boolean {
+  return Math.round(value * 2) % 2 === 1;
 }

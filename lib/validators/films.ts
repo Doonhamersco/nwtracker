@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isHalfStarRating } from "@/lib/films/rating";
+import { isTenPointRating } from "@/lib/films/rating";
 import { uniqueTags } from "@/lib/films/tags";
 import { normaliseIsoDate } from "@/lib/spending/dates";
 
@@ -18,7 +18,7 @@ const posterUrl = z
 
 const rating = z
   .number()
-  .refine(isHalfStarRating, "rating must be a half-star value from 0.5 to 5.0");
+  .refine(isTenPointRating, "rating must be a half-point value from 0.5 to 10");
 
 const tags = z
   .array(z.string().trim().min(1).max(40))
