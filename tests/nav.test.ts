@@ -32,7 +32,6 @@ describe("sidebar navigation structure", () => {
       "Overview",
       "Fitness",
       "Assets",
-      "Spending",
       "Expenses",
       "Films",
       "Diaries",
