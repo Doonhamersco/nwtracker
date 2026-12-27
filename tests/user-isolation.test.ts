@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeAllDatabases, db } from "@/db/client";
 import { goals, transactionCategoryRules } from "@/db/schema";
 import { createAccount, listAccounts } from "@/lib/services/accounts";
+import { createFilmLog, listFilmLogs } from "@/lib/services/films";
 import { createGoal, listGoals } from "@/lib/services/goals";
 import { getFile, saveFile } from "@/lib/services/files";
 import { readAvatar, saveAvatar } from "@/lib/services/profile";
@@ -94,8 +95,17 @@ describe("per-user data isolation", () => {
       })
     );
     runAsUser(OWNER, () => saveAvatar(Buffer.from("owner-face"), "image/png"));
+    runAsUser(OWNER, () =>
+      createFilmLog({
+        title: "Inception",
+        watchedDate: "2026-12-20",
+        rating: 4.5,
+        tags: ["cinema 26"],
+      })
+    );
 
     expect(runAsUser(DAD, () => listAccounts(true))).toEqual([]);
+    expect(runAsUser(DAD, () => listFilmLogs())).toEqual([]);
     expect(runAsUser(DAD, () => listGoals())).toEqual([]);
     expect(runAsUser(DAD, () => db.select().from(goals).all())).toEqual([]);
     expect(runAsUser(DAD, () => db.select().from(transactionCategoryRules).all())).toEqual([]);
@@ -105,6 +115,14 @@ describe("per-user data isolation", () => {
     expect(runAsUser(OWNER, () => listAccounts(true).map((row) => row.name))).toEqual([
       "Owner wallet",
     ]);
+    expect(runAsUser(OWNER, () => listFilmLogs().map((film) => film.title))).toEqual(["Inception"]);
+    expect(
+      runAsUser(DAD, () =>
+        createFilmLog({ title: "Heat", watchedDate: "2026-11-01", rating: 5 })
+      ).title
+    ).toBe("Heat");
+    expect(runAsUser(OWNER, () => listFilmLogs().map((film) => film.title))).toEqual(["Inception"]);
+    expect(runAsUser(DAD, () => listFilmLogs().map((film) => film.title))).toEqual(["Heat"]);
     expect(runAsUser(DAD, () => createAccount({ name: "Dad wallet", type: "ASSET", category: "CASH" })).name).toBe(
       "Dad wallet"
     );

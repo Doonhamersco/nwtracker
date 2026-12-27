@@ -10,6 +10,7 @@ import {
   ReceiptPoundSterling,
   CreditCard,
   Film,
+  Clapperboard,
   Target,
   BarChart2,
   Compass,
@@ -55,6 +56,7 @@ const navSections: Array<{
   },
   {
     items: [
+      { href: "/films", label: "Films", icon: Clapperboard },
       { href: "/diaries", label: "Diaries", icon: Film },
       { href: "/goals", label: "Goals", icon: Target },
       { href: "/plan", label: "Plan", icon: Compass },

@@ -10,7 +10,9 @@ import {
   subscriptions,
   careerPlans,
   physicalAssets,
+  filmLogs,
 } from "@/db/schema";
+import { toFilmLog, type FilmLog } from "@/lib/services/films";
 import { eq } from "drizzle-orm";
 
 export const EXPORT_SCHEMA_VERSION = 2;
@@ -25,6 +27,7 @@ export type GoalRow = typeof goals.$inferSelect;
 export type SubscriptionRow = typeof subscriptions.$inferSelect;
 export type CareerPlanRow = typeof careerPlans.$inferSelect;
 export type PhysicalAssetRow = typeof physicalAssets.$inferSelect;
+export type FilmLogExport = FilmLog;
 
 export interface ExportPayload {
   schemaVersion: number;
@@ -39,6 +42,7 @@ export interface ExportPayload {
   subscriptions: SubscriptionRow[];
   careerPlans: CareerPlanRow[];
   physicalAssets: PhysicalAssetRow[];
+  films: FilmLogExport[];
 }
 
 export function exportToJson(): ExportPayload {
@@ -55,6 +59,7 @@ export function exportToJson(): ExportPayload {
     subscriptions: db.select().from(subscriptions).all(),
     careerPlans: db.select().from(careerPlans).all(),
     physicalAssets: db.select().from(physicalAssets).all(),
+    films: db.select().from(filmLogs).all().map(toFilmLog),
   };
 }
 
