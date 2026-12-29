@@ -1,9 +1,18 @@
 import { z } from "zod";
-import { isDiaryObjectKey } from "@/lib/r2-keys";
+import { isDiaryMediaKey, isDiaryObjectKey } from "@/lib/r2-keys";
 
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "must be ISO date (YYYY-MM-DD)");
+
+const mediaKey = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine((val) => isDiaryMediaKey(val), {
+    message: "Invalid object key",
+  });
 
 const objectKey = z
   .string()
@@ -19,8 +28,8 @@ export const createDiarySchema = z.object({
   title: z.string().trim().min(1).max(255),
   recordedAt: isoDate,
   notes: z.string().max(5000).nullable().optional(),
-  r2ObjectKey: objectKey,
-  thumbObjectKey: objectKey.nullable().optional(),
+  r2ObjectKey: mediaKey,
+  thumbObjectKey: mediaKey.nullable().optional(),
   wrappedFileKey: z.string().min(1).max(200),
   wrapIv: z.string().min(1).max(64),
   chunkSize: z.number().int().positive(),

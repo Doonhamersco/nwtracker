@@ -15,6 +15,8 @@ vi.mock("@/lib/r2", () => ({
 const clientModule = await import("@/db/client");
 const sqlite = (clientModule as unknown as { _sqlite: import("better-sqlite3").Database })._sqlite;
 
+const { deleteDiaryObjects } = await import("@/lib/r2");
+
 const {
   createDiary,
   updateDiary,
@@ -91,6 +93,16 @@ describe("deleteDiary / getDiaryById", () => {
     expect(getDiaryById(created.id)?.title).toBe("To delete");
     deleteDiary(created.id);
     expect(getDiaryById(created.id)).toBeNull();
+  });
+
+  it("asks R2 to delete video, thumbnail, and meta.json", () => {
+    const created = createDiary(encryptedInput({ title: "Cleanup" }));
+    deleteDiary(created.id);
+    expect(deleteDiaryObjects).toHaveBeenCalled();
+    const keys = vi.mocked(deleteDiaryObjects).mock.calls.at(-1)?.[0] ?? [];
+    expect(keys.some((key) => key.endsWith("/video.enc"))).toBe(true);
+    expect(keys.some((key) => key.endsWith("/thumb.enc"))).toBe(true);
+    expect(keys.some((key) => key.endsWith("/meta.json"))).toBe(true);
   });
 });
 

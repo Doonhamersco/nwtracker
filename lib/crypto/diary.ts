@@ -11,6 +11,14 @@ export const MIN_PASSPHRASE_LENGTH = 12;
 export const VERIFIER_PLAINTEXT = "nwtracker-diary-v1";
 export const CRYPTO_ID = "default";
 
+/** Public Argon2id parameters stored in vault.json for offline recovery. */
+export const ARGON2ID_PARAMS = {
+  parallelism: 1,
+  iterations: 3,
+  memorySize: 19456,
+  hashLength: 32,
+} as const;
+
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 const HEADER_LENGTH = 9; // magic(4) + version(1) + chunkSize(4)
@@ -51,10 +59,10 @@ export async function deriveMasterKey(
   return argon2id({
     password: passphrase,
     salt,
-    parallelism: 1,
-    iterations: 3,
-    memorySize: 19456,
-    hashLength: 32,
+    parallelism: ARGON2ID_PARAMS.parallelism,
+    iterations: ARGON2ID_PARAMS.iterations,
+    memorySize: ARGON2ID_PARAMS.memorySize,
+    hashLength: ARGON2ID_PARAMS.hashLength,
     outputType: "binary",
   });
 }

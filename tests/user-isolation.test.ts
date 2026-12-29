@@ -199,5 +199,14 @@ describe("per-user data isolation", () => {
     expect(() =>
       canonicalDiaryKey(`users/${ownerId}/diaries/${diaryId}/thumb.enc`, dadId, "read", ownerId)
     ).toThrow(/Invalid object key/);
+    expect(canonicalDiaryKey(`diaries/${diaryId}/meta.json`, dadId, "write", ownerId)).toBe(
+      `users/${dadId}/diaries/${diaryId}/meta.json`
+    );
+    expect(canonicalDiaryKey("diaries/vault.json", ownerId, "read", ownerId)).toBe(
+      "diaries/vault.json"
+    );
+    expect(() => canonicalDiaryKey("diaries/vault.json", dadId, "read", ownerId)).toThrow(
+      /Invalid object key/
+    );
   });
 });

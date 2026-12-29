@@ -16,6 +16,8 @@ const ENV_KEYS = [
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 const DIARY_KEY = "diaries/11111111-1111-4111-8111-111111111111/video.enc";
+const META_KEY = "diaries/11111111-1111-4111-8111-111111111111/meta.json";
+const VAULT_KEY = "diaries/vault.json";
 
 async function resolvedConfigValue<T>(value: T | (() => T | Promise<T>)): Promise<T> {
   return typeof value === "function" ? await (value as () => T | Promise<T>)() : value;
@@ -96,5 +98,12 @@ describe("presigned diary URLs", () => {
     const parsed = new URL(url);
     expect(parsed.searchParams.has("x-amz-checksum-crc32")).toBe(false);
     expect(parsed.searchParams.has("x-amz-sdk-checksum-algorithm")).toBe(false);
+  });
+
+  it("signs PUT URLs for recovery manifests", async () => {
+    const metaUrl = await presignPutUrl(META_KEY);
+    const vaultUrl = await presignPutUrl(VAULT_KEY);
+    expect(new URL(metaUrl).pathname).toContain("/meta.json");
+    expect(new URL(vaultUrl).pathname).toContain("/vault.json");
   });
 });

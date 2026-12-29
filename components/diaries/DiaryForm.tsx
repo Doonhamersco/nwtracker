@@ -11,6 +11,7 @@ import {
 } from "@/lib/crypto/diary"
 import { diaryThumbKey, diaryVideoKey } from "@/lib/r2-keys"
 import { uploadEncryptedObject } from "./r2Upload"
+import { syncDiaryMetaBestEffort, uploadDiaryMetaManifest } from "./r2Manifest"
 import type { VideoDiary } from "./types"
 
 interface DiaryFormProps {
@@ -99,7 +100,9 @@ export function DiaryForm({ masterKey, initial, onSuccess, onCancel }: DiaryForm
           const data = (await res.json()) as { error?: string; detail?: string }
           throw new Error(data.detail ?? data.error ?? "Failed to save diary")
         }
-        onSuccess((await res.json()) as VideoDiary)
+        const updated = (await res.json()) as VideoDiary
+        await syncDiaryMetaBestEffort(updated)
+        onSuccess(updated)
         return
       }
 
@@ -148,7 +151,14 @@ export function DiaryForm({ masterKey, initial, onSuccess, onCancel }: DiaryForm
         const data = (await res.json()) as { error?: string; detail?: string }
         throw new Error(data.detail ?? data.error ?? "Failed to save diary")
       }
-      onSuccess((await res.json()) as VideoDiary)
+      const saved = (await res.json()) as VideoDiary
+      try {
+        setProgress("Backing up recovery metadata…")
+        await uploadDiaryMetaManifest(saved)
+      } catch (err) {
+        console.warn("[diaries] meta.json backup failed after create", err)
+      }
+      onSuccess(saved)
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
     } finally {
