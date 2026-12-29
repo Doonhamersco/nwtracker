@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { ImagePlus, X } from "lucide-react"
+import { parseGoalNumberInput } from "@/lib/goals/format"
+import { type GoalOutcomeColor } from "@/lib/goals/outcome"
 
 type MetricType = "NET_WORTH" | "LIFE_METRIC" | "ACCOUNT_CATEGORY" | "DEBT_PAYOFF"
 type GoalDirection = "increase" | "decrease"
@@ -30,6 +32,9 @@ export interface GoalFormInitial {
   linkedAccountId: string | null
   linkedMetricId: string | null
   completedAt: string | null
+  actualValue: number | null
+  actualValueText: string | null
+  outcomeColor: GoalOutcomeColor | null
   files: GoalFileMeta[]
 }
 
@@ -79,6 +84,45 @@ function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
 }
 
+const OUTCOME_OPTIONS: Array<{
+  value: GoalOutcomeColor
+  label: string
+  hint: string
+  swatch: string
+  selected: string
+}> = [
+  {
+    value: "green",
+    label: "Green",
+    hint: "Hit the goal",
+    swatch: "bg-completed-bright",
+    selected: "border-completed bg-completed-bg text-completed",
+  },
+  {
+    value: "orange",
+    label: "Orange",
+    hint: "Partial or close",
+    swatch: "bg-partial-bright",
+    selected: "border-partial bg-partial-bg text-partial",
+  },
+  {
+    value: "red",
+    label: "Red",
+    hint: "Total fail",
+    swatch: "bg-missed-bright",
+    selected: "border-missed bg-missed-bg text-missed",
+  },
+]
+
+function initialActualResult(initial?: GoalFormInitial): string {
+  if (!initial) return ""
+  if (initial.actualValueText) return initial.actualValueText
+  if (initial.actualValue !== null && initial.actualValue !== undefined) {
+    return String(initial.actualValue)
+  }
+  return ""
+}
+
 export function GoalForm({
   initial,
   defaultMarkCompleted = false,
@@ -111,6 +155,10 @@ export function GoalForm({
   )
   const [completedAt, setCompletedAt] = useState(
     initial?.completedAt ?? todayIsoDate()
+  )
+  const [actualResult, setActualResult] = useState(initialActualResult(initial))
+  const [outcomeColor, setOutcomeColor] = useState<GoalOutcomeColor>(
+    initial?.outcomeColor ?? "green"
   )
   const [existingFiles, setExistingFiles] = useState<GoalFileMeta[]>(
     initial?.files ?? []
@@ -214,12 +262,22 @@ export function GoalForm({
     setIsSubmitting(true)
 
     try {
+      const parsedActual = actualResult.trim()
+        ? parseGoalNumberInput(actualResult)
+        : null
+      if (isCompleted && actualResult.trim() && !parsedActual) {
+        throw new Error("Enter the actual result as a number, for example 11.10.")
+      }
+
       const body: Record<string, unknown> = {
         name: name.trim(),
         description: description.trim() || null,
         targetValue: parseFloat(targetValue),
         targetDate,
         completedAt: isCompleted ? completedAt : null,
+        actualValue: isCompleted ? parsedActual?.value ?? null : null,
+        actualValueText: isCompleted ? parsedActual?.text ?? null : null,
+        outcomeColor: isCompleted ? outcomeColor : null,
         metricType,
         direction: metricType === "DEBT_PAYOFF" ? "decrease" : direction,
         linkedAccountId: metricType === "DEBT_PAYOFF" && linkedAccountId ? linkedAccountId : null,
@@ -478,22 +536,72 @@ export function GoalForm({
             Mark this goal as complete
           </span>
           <span className="mt-0.5 block text-xs text-muted">
-            Turns the goal card green and records the date you finished it.
+            Records the date you finished it, plus the actual result and card colour.
           </span>
         </span>
       </label>
 
       {isCompleted && (
-        <div>
-          <label className={labelClass}>Completed On</label>
-          <input
-            type="date"
-            required
-            value={completedAt}
-            onChange={(e) => setCompletedAt(e.target.value)}
-            className={inputClass}
-          />
-        </div>
+        <>
+          <div>
+            <label className={labelClass}>Completed On</label>
+            <input
+              type="date"
+              required
+              value={completedAt}
+              onChange={(e) => setCompletedAt(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Actual Result</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={actualResult}
+              onChange={(e) => setActualResult(e.target.value)}
+              placeholder={metricType === "LIFE_METRIC" ? "e.g. 11.10" : "e.g. 11.10"}
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-xs text-muted">
+              What you actually scored or reached. Leave blank to keep the live current value.
+            </p>
+          </div>
+          <fieldset>
+            <legend className={labelClass}>Outcome Colour</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {OUTCOME_OPTIONS.map((option) => {
+                const selected = outcomeColor === option.value
+                return (
+                  <label
+                    key={option.value}
+                    className={`relative flex cursor-pointer flex-col gap-1 rounded-lg border px-3 py-2.5 transition-colors ${
+                      selected
+                        ? option.selected
+                        : "border-border bg-bg-base text-text hover:bg-bg-hover"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="outcomeColor"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => setOutcomeColor(option.value)}
+                      className="sr-only"
+                    />
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <span className={`h-2.5 w-2.5 rounded-full ${option.swatch}`} />
+                      {option.label}
+                    </span>
+                    <span className={`text-[11px] ${selected ? "opacity-80" : "text-muted"}`}>
+                      {option.hint}
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        </>
       )}
 
       <div className="flex justify-end gap-2 pt-2">

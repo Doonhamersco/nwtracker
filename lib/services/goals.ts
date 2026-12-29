@@ -10,6 +10,11 @@ import {
 } from "@/db/schema";
 import { projectGoalCompletion, withCurrentPhysicalAssets } from "@/lib/engine/net-worth";
 import {
+  closedGoalProgressPercent,
+  parseGoalNumberInput,
+} from "@/lib/goals/format";
+import { isGoalOutcomeColor } from "@/lib/goals/outcome";
+import {
   effectiveBaseline,
   goalProgressPercent,
   goalReachedTarget,
@@ -18,7 +23,7 @@ import {
 } from "@/lib/goals/progress";
 import { totalPhysicalAssetsGbp } from "@/lib/services/physical-assets";
 import { listFiles, deleteFile, type FileRow } from "@/lib/services/files";
-import type { GoalMetricType } from "@/db/schema";
+import type { GoalMetricType, GoalOutcomeColor } from "@/db/schema";
 import type { CreateGoalInput, UpdateGoalInput } from "@/lib/validators/goals";
 
 export class GoalValidationError extends Error {}
@@ -245,6 +250,25 @@ export function computeGoalProgress(
   const reached = goalReachedTarget(decrease, currentValue, target);
 
   if (goal.completedAt) {
+    const recorded = goal.actualValue;
+    if (recorded !== null && recorded !== undefined) {
+      const computed = goalProgressPercent(recorded, baseline, target);
+      return {
+        currentValue: recorded,
+        baselineValue: baseline,
+        targetValue: target,
+        progressPercent: closedGoalProgressPercent(
+          decrease,
+          recorded,
+          target,
+          computed
+        ),
+        isOnTrack: goalReachedTarget(decrease, recorded, target),
+        projectedCompletionDate: null,
+        status: "achieved",
+      };
+    }
+
     return {
       currentValue: decrease ? currentValue : Math.max(currentValue, target),
       baselineValue: baseline,
@@ -306,6 +330,48 @@ function assertLiabilityAccount(accountId: string | null | undefined): void {
   }
 }
 
+function normalizeActualResult(input: {
+  actualValue?: number | null;
+  actualValueText?: string | null;
+}): { actualValue: number | null; actualValueText: string | null } | null {
+  if (input.actualValue === undefined && input.actualValueText === undefined) {
+    return null;
+  }
+
+  if (input.actualValueText !== undefined) {
+    if (input.actualValueText === null || input.actualValueText.trim() === "") {
+      return { actualValue: null, actualValueText: null };
+    }
+    const parsed = parseGoalNumberInput(input.actualValueText);
+    if (!parsed) {
+      throw new GoalValidationError("actual result must be a number");
+    }
+    return { actualValue: parsed.value, actualValueText: parsed.text };
+  }
+
+  if (input.actualValue === null || input.actualValue === undefined) {
+    return { actualValue: null, actualValueText: null };
+  }
+
+  return {
+    actualValue: input.actualValue,
+    actualValueText: String(input.actualValue),
+  };
+}
+
+function storedOutcomeColor(
+  completedAt: string | null,
+  outcomeColor: GoalOutcomeColor | null | undefined,
+  existing?: GoalOutcomeColor | null
+): GoalOutcomeColor | null {
+  if (!completedAt) return null;
+  if (outcomeColor !== undefined) {
+    return outcomeColor && isGoalOutcomeColor(outcomeColor) ? outcomeColor : "green";
+  }
+  if (existing && isGoalOutcomeColor(existing)) return existing;
+  return "green";
+}
+
 function linksForMetric(
   metricType: GoalMetricType,
   input: {
@@ -365,6 +431,9 @@ export function createGoal(input: CreateGoalInput): GoalRow {
         baselineValue: null,
         baselineDate: null,
         completedAt: input.completedAt ?? null,
+        actualValue: null,
+        actualValueText: null,
+        outcomeColor: null,
         isActive: input.isActive ?? true,
         createdAt: new Date().toISOString(),
       });
@@ -375,6 +444,12 @@ export function createGoal(input: CreateGoalInput): GoalRow {
       }
     }
   }
+
+  const completedAt = input.completedAt ?? null;
+  const actual = normalizeActualResult(input) ?? {
+    actualValue: null,
+    actualValueText: null,
+  };
 
   db.insert(goals)
     .values({
@@ -390,7 +465,10 @@ export function createGoal(input: CreateGoalInput): GoalRow {
       linkedAccountId: links.linkedAccountId,
       baselineValue,
       baselineDate,
-      completedAt: input.completedAt ?? null,
+      completedAt,
+      actualValue: actual.actualValue,
+      actualValueText: actual.actualValueText,
+      outcomeColor: storedOutcomeColor(completedAt, input.outcomeColor),
       isActive: input.isActive ?? true,
     })
     .run();
@@ -440,6 +518,10 @@ export function updateGoal(id: string, input: UpdateGoalInput): GoalRow {
     }
   }
 
+  const completedAt =
+    input.completedAt !== undefined ? input.completedAt : existing.completedAt;
+  const actual = normalizeActualResult(input);
+
   db.update(goals)
     .set({
       ...(input.name !== undefined && { name: input.name }),
@@ -447,7 +529,16 @@ export function updateGoal(id: string, input: UpdateGoalInput): GoalRow {
       ...(input.targetValue !== undefined && { targetValue: input.targetValue }),
       ...(input.targetDate !== undefined && { targetDate: input.targetDate }),
       ...(input.isActive !== undefined && { isActive: input.isActive }),
-      ...(input.completedAt !== undefined && { completedAt: input.completedAt }),
+      completedAt,
+      ...(actual && {
+        actualValue: actual.actualValue,
+        actualValueText: actual.actualValueText,
+      }),
+      outcomeColor: storedOutcomeColor(
+        completedAt,
+        input.outcomeColor,
+        existing.outcomeColor
+      ),
       metricType,
       direction,
       ...links,
@@ -470,6 +561,9 @@ export function deleteGoal(id: string): void {
 
 function progressForGoal(goal: GoalRow): GoalProgress {
   const { currentValue, dataPoints } = getCurrentValueForGoal(goal);
+  if (goal.completedAt && goal.actualValue !== null && goal.actualValue !== undefined) {
+    return computeGoalProgress(goal, goal.actualValue, dataPoints);
+  }
   if (currentValue !== null) {
     return computeGoalProgress(goal, currentValue, dataPoints);
   }

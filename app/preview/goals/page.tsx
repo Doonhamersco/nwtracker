@@ -8,7 +8,7 @@ export default function GoalsPreviewPage() {
   if (process.env.NODE_ENV === "production") notFound();
 
   return (
-    <PreviewFrame note="Sample goals for layout review. Completed cards use the green light-theme treatment.">
+    <PreviewFrame note="Sample goals for layout review. Closed cards use green, orange, or red according to the recorded outcome.">
       <GoalsPreviewClient />
     </PreviewFrame>
   );

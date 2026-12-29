@@ -33,7 +33,10 @@ import {
 } from "@/db/schema";
 import { createGoalSchema } from "@/lib/validators/goals";
 import { goalDateCaption } from "@/lib/goals/progress";
+import { formatGoalProgressPercent, formatGoalValue, parseGoalNumberInput } from "@/lib/goals/format";
+import { resolvedOutcomeColor } from "@/lib/goals/outcome";
 import { GoalForm, METRIC_TYPE_OPTIONS } from "@/components/goals/GoalForm";
+import { GoalCard } from "@/components/goals/GoalCard";
 import type { GoalRow } from "@/lib/services/goals";
 
 beforeEach(() => {
@@ -84,6 +87,9 @@ function fakeGoal(overrides: Partial<GoalRow> = {}): GoalRow {
     baselineDate: null,
     isActive: true,
     completedAt: null,
+    actualValue: null,
+    actualValueText: null,
+    outcomeColor: null,
     createdAt: new Date().toISOString(),
     ...overrides,
   };
@@ -211,6 +217,9 @@ describe("computeGoalProgress", () => {
       baselineDate: null,
       isActive: true,
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -239,6 +248,9 @@ describe("computeGoalProgress", () => {
       baselineDate: null,
       isActive: true,
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -263,6 +275,9 @@ describe("computeGoalProgress", () => {
       baselineDate: null,
       isActive: true,
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -290,6 +305,9 @@ describe("computeGoalProgress", () => {
       baselineDate: null,
       isActive: true,
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -313,6 +331,9 @@ describe("computeGoalProgress", () => {
       baselineDate: null,
       isActive: true,
       completedAt: "2026-08-20",
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       createdAt: new Date().toISOString(),
     };
 
@@ -657,6 +678,9 @@ describe("goal form types", () => {
           linkedAccountId: null,
           linkedMetricId: null,
           completedAt: null,
+          actualValue: null,
+          actualValueText: null,
+          outcomeColor: null,
           files: [],
         },
       })
@@ -681,5 +705,250 @@ describe("deleteGoal", () => {
 
     const all = db.select().from(goals).all();
     expect(all.find((g) => g.id === goal.id)).toBeUndefined();
+  });
+});
+
+describe("actual result and outcome colour", () => {
+  it("keeps 11.10 as the typed life-metric result", () => {
+    expect(parseGoalNumberInput("11.10")).toEqual({ value: 11.1, text: "11.10" });
+    expect(formatGoalValue(11.1, "LIFE_METRIC", "11.10")).toBe("11.10");
+    expect(formatGoalValue(11.1, "NET_WORTH", "11.10")).toBe("11.10");
+    expect(formatGoalProgressPercent((11.1 / 12) * 100)).toBe("92.5%");
+  });
+
+  it("stores a partial bleep-test result without forcing it to the target", () => {
+    const parsed = createGoalSchema.parse({
+      name: "12+ on Bleep Test 2 at Tulliallan.",
+      description: "I got 11.10 on the first attempt, I want 12 for the next one.",
+      targetValue: 12,
+      targetDate: "2027-01-22",
+      metricType: "LIFE_METRIC",
+      baselineValue: 0,
+      completedAt: "2026-11-27",
+      actualValueText: "11.10",
+      outcomeColor: "orange",
+    });
+    const goal = createGoal(parsed);
+
+    expect(goal.actualValue).toBeCloseTo(11.1);
+    expect(goal.actualValueText).toBe("11.10");
+    expect(goal.outcomeColor).toBe("orange");
+
+    const item = listGoals().find((entry) => entry.goal.id === goal.id);
+    expect(item!.progress.currentValue).toBeCloseTo(11.1);
+    expect(item!.progress.progressPercent).toBeCloseTo((11.1 / 12) * 100);
+    expect(item!.progress.status).toBe("achieved");
+    expect(item!.goal.completedAt).toBe("2026-11-27");
+  });
+
+  it("defaults a completed goal with no colour to green", () => {
+    const goal = createGoal({
+      name: "Join the police",
+      targetValue: 1,
+      targetDate: "2026-08-31",
+      metricType: "LIFE_METRIC",
+      completedAt: "2026-08-20",
+    });
+
+    expect(goal.outcomeColor).toBe("green");
+    expect(resolvedOutcomeColor(goal)).toBe("green");
+    expect(resolvedOutcomeColor({ completedAt: "2026-08-20", outcomeColor: null })).toBe("green");
+  });
+
+  it("records a missed outcome in red and clears colour when reopened", () => {
+    const goal = createGoal({
+      name: "Hit the range standard",
+      targetValue: 40,
+      targetDate: "2026-12-01",
+      metricType: "LIFE_METRIC",
+      baselineValue: 0,
+    });
+
+    const closed = updateGoal(goal.id, {
+      completedAt: "2026-12-01",
+      actualValueText: "18",
+      outcomeColor: "red",
+    });
+    expect(closed.outcomeColor).toBe("red");
+    expect(closed.actualValue).toBe(18);
+
+    const item = listGoals().find((entry) => entry.goal.id === goal.id);
+    expect(item!.progress.currentValue).toBe(18);
+    expect(item!.progress.progressPercent).toBeCloseTo(45);
+
+    const reopened = updateGoal(goal.id, { completedAt: null });
+    expect(reopened.completedAt).toBeNull();
+    expect(reopened.outcomeColor).toBeNull();
+  });
+
+  it("shows the colour picker and actual result field when closing a goal", () => {
+    const html = renderToStaticMarkup(
+      createElement(GoalForm, {
+        onSuccess() {},
+        onCancel() {},
+        defaultMarkCompleted: true,
+        initial: {
+          id: "goal-bleep",
+          name: "12+ on Bleep Test 2 at Tulliallan.",
+          description: "I got 11.10 on the first attempt.",
+          targetValue: 12,
+          targetDate: "2027-01-22",
+          metricType: "LIFE_METRIC",
+          direction: "increase",
+          linkedCategory: null,
+          linkedAccountId: null,
+          linkedMetricId: null,
+          completedAt: null,
+          actualValue: null,
+          actualValueText: null,
+          outcomeColor: null,
+          files: [],
+        },
+      })
+    );
+
+    expect(html).toContain("Actual Result");
+    expect(html).toContain("Outcome Colour");
+    expect(html).toContain("Green");
+    expect(html).toContain("Orange");
+    expect(html).toContain("Red");
+    expect(html).toContain("Total fail");
+  });
+
+  it("renders orange and red closed cards with the recorded result", () => {
+    const orangeHtml = renderToStaticMarkup(
+      createElement(GoalCard, {
+        item: {
+          goal: {
+            id: "bleep",
+            name: "12+ on Bleep Test 2 at Tulliallan.",
+            description: "I got 11.10 on the first attempt.",
+            targetValue: 12,
+            targetDate: "2027-01-22",
+            metricType: "LIFE_METRIC",
+            direction: "increase",
+            linkedMetricId: null,
+            linkedCategory: null,
+            linkedAccountId: null,
+            baselineValue: 0,
+            baselineDate: "2026-11-01",
+            completedAt: "2026-11-27",
+            actualValue: 11.1,
+            actualValueText: "11.10",
+            outcomeColor: "orange",
+            isActive: true,
+            createdAt: "2026-11-01T09:00:00.000Z",
+          },
+          progress: {
+            currentValue: 11.1,
+            baselineValue: 0,
+            targetValue: 12,
+            progressPercent: (11.1 / 12) * 100,
+            isOnTrack: false,
+            projectedCompletionDate: null,
+            status: "achieved",
+          },
+          files: [],
+        },
+        onEdit() {},
+        onComplete() {},
+        onDelete() {},
+      })
+    );
+
+    expect(orangeHtml).toContain("Partial");
+    expect(orangeHtml).toContain("11.10");
+    expect(orangeHtml).toContain("92.5%");
+    expect(orangeHtml).toContain("Actual");
+    expect(orangeHtml).not.toContain(">Completed<");
+
+    const redHtml = renderToStaticMarkup(
+      createElement(GoalCard, {
+        item: {
+          goal: {
+            id: "missed",
+            name: "Hit the range standard.",
+            description: null,
+            targetValue: 40,
+            targetDate: "2026-12-01",
+            metricType: "LIFE_METRIC",
+            direction: "increase",
+            linkedMetricId: null,
+            linkedCategory: null,
+            linkedAccountId: null,
+            baselineValue: 0,
+            baselineDate: "2026-10-01",
+            completedAt: "2026-12-01",
+            actualValue: 18,
+            actualValueText: "18",
+            outcomeColor: "red",
+            isActive: true,
+            createdAt: "2026-10-01T09:00:00.000Z",
+          },
+          progress: {
+            currentValue: 18,
+            baselineValue: 0,
+            targetValue: 40,
+            progressPercent: 45,
+            isOnTrack: false,
+            projectedCompletionDate: null,
+            status: "achieved",
+          },
+          files: [],
+        },
+        onEdit() {},
+        onComplete() {},
+        onDelete() {},
+      })
+    );
+
+    expect(redHtml).toContain("Missed");
+    expect(redHtml).toContain("45%");
+  });
+
+  it("keeps a legacy completed card green at 100%", () => {
+    const html = renderToStaticMarkup(
+      createElement(GoalCard, {
+        item: {
+          goal: {
+            id: "legacy",
+            name: "Buy my first car.",
+            description: "I want my first car for my independence.",
+            targetValue: 8000,
+            targetDate: "2027-06-13",
+            metricType: "LIFE_METRIC",
+            direction: "increase",
+            linkedMetricId: null,
+            linkedCategory: null,
+            linkedAccountId: null,
+            baselineValue: 0,
+            baselineDate: "2026-01-01",
+            completedAt: "2026-08-27",
+            actualValue: null,
+            actualValueText: null,
+            outcomeColor: null,
+            isActive: true,
+            createdAt: "2026-01-01T09:00:00.000Z",
+          },
+          progress: {
+            currentValue: 8000,
+            baselineValue: 0,
+            targetValue: 8000,
+            progressPercent: 100,
+            isOnTrack: true,
+            projectedCompletionDate: null,
+            status: "achieved",
+          },
+          files: [],
+        },
+        onEdit() {},
+        onComplete() {},
+        onDelete() {},
+      })
+    );
+
+    expect(html).toContain("Completed");
+    expect(html).toContain("100%");
+    expect(html).toContain("Current");
   });
 });
