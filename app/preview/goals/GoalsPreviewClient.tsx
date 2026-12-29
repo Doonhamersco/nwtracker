@@ -2,6 +2,7 @@
 
 import { GoalCard, type GoalWithProgress } from "@/components/goals/GoalCard"
 import { GoalForm } from "@/components/goals/GoalForm"
+import { sortGoalsActiveFirst } from "@/lib/goals/sort"
 
 const SAMPLE_GOALS: GoalWithProgress[] = [
   {
@@ -216,7 +217,7 @@ export function GoalsPreviewClient() {
         </button>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {SAMPLE_GOALS.map((item) => (
+        {sortGoalsActiveFirst(SAMPLE_GOALS).map((item) => (
           <GoalCard
             key={item.goal.id}
             item={item}
