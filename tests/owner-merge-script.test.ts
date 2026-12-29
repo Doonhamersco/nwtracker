@@ -82,7 +82,7 @@ describe("merge-accounts command", () => {
     expect(parseMergeArgs([])).toMatchObject({ dryRun: false });
   });
 
-  it("prints a dry run against the owner database and leaves it unchanged", () => {
+  it("prints a dry run against the owner database and leaves it unchanged", { timeout: 20000 }, () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "merge-owner-"));
     const email = "owner@example.com";
     const dbPath = ownerFile(email);

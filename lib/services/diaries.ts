@@ -3,6 +3,7 @@ import { eq, desc } from "drizzle-orm";
 import { db } from "@/db/client";
 import { videoDiaries, diaryCrypto } from "@/db/schema";
 import { deleteDiaryObjects } from "@/lib/r2";
+import { diaryMetaKey, diaryMetaKeyFromObjectKey } from "@/lib/r2-keys";
 import { scopedDiaryObjectKey } from "@/lib/users/diary-access";
 import type {
   CreateDiaryInput,
@@ -74,6 +75,11 @@ export function deleteDiary(id: string): void {
   const keys = [existing.r2ObjectKey, existing.thumbObjectKey].filter(
     (k): k is string => Boolean(k)
   );
+  if (existing.r2ObjectKey) {
+    const metaFromVideo = diaryMetaKeyFromObjectKey(existing.r2ObjectKey);
+    if (metaFromVideo) keys.push(metaFromVideo);
+  }
+  keys.push(diaryMetaKey(existing.id));
   if (keys.length > 0) {
     void deleteDiaryObjects(keys).catch((err) => {
       console.error("[deleteDiary] R2 cleanup failed", err);

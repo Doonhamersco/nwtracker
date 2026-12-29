@@ -66,6 +66,26 @@ Signed-in users can copy or regenerate the feed URL on the Expenses page or in S
 curl -sS "https://nwtracker.fly.dev/api/subscriptions/feed?token=$FEED_TOKEN"
 ```
 
+## Diary recovery from R2
+
+Encrypted diary videos live in Cloudflare R2. Each diary also stores a `meta.json` next to `video.enc`, and the vault KDF salt plus verifier live in `users/<userId>/diaries/vault.json`. Those manifests contain only wrapped file keys and public KDF parameters — never the passphrase, recovery key, or master key.
+
+If the Fly SQLite volume is gone, download `video.enc`, `meta.json`, and `vault.json` from the bucket, then decrypt locally:
+
+```bash
+node scripts/decrypt-diary-from-r2.mjs \
+  --video video.enc --meta meta.json \
+  --recovery-key "$RECOVERY_KEY" \
+  --out diary.mp4
+
+node scripts/decrypt-diary-from-r2.mjs \
+  --video video.enc --meta meta.json --vault vault.json \
+  --passphrase "$DIARY_PASSPHRASE" \
+  --out diary.mp4
+```
+
+The script needs Node and the repo's `hash-wasm` dependency. It does not talk to Fly.io or SQLite.
+
 ## Getting Started
 
 

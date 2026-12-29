@@ -12,6 +12,7 @@ import {
   randomBytes,
   verifyMasterKey,
 } from "@/lib/crypto/diary"
+import { syncVaultBestEffort } from "./r2Manifest"
 
 export interface CryptoConfig {
   configured: boolean
@@ -72,8 +73,10 @@ export function DiaryUnlock({ config, onUnlocked }: DiaryUnlockProps) {
         throw new Error(data.detail ?? data.error ?? "Failed to save vault")
       }
       const saved = (await res.json()) as CryptoConfig
+      const nextConfig = { ...saved, configured: true }
+      await syncVaultBestEffort(nextConfig)
       setPendingKey(masterKey)
-      setPendingConfig({ ...saved, configured: true })
+      setPendingConfig(nextConfig)
       setRecoveryKeyToSave(encodeRecoveryKey(masterKey))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to set up vault")
@@ -103,6 +106,7 @@ export function DiaryUnlock({ config, onUnlocked }: DiaryUnlockProps) {
         base64ToBytes(config.verifierCt)
       )
       if (!ok) throw new Error("Wrong passphrase or recovery key")
+      await syncVaultBestEffort(config)
       onUnlocked(masterKey, config)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not unlock")

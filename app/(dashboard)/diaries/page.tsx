@@ -7,6 +7,7 @@ import { DiaryForm } from "@/components/diaries/DiaryForm"
 import { DiaryPlayer } from "@/components/diaries/DiaryPlayer"
 import { DiaryUnlock, type CryptoConfig } from "@/components/diaries/DiaryUnlock"
 import type { VideoDiary } from "@/components/diaries/types"
+import { backfillDiaryKeyBackup } from "@/components/diaries/r2Manifest"
 
 type FormMode = { kind: "create" } | { kind: "edit"; diaryId: string }
 
@@ -32,6 +33,7 @@ export default function DiariesPage() {
   const formRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<HTMLDivElement>(null)
   const shouldScrollRef = useRef(false)
+  const backfilledRef = useRef(false)
 
   const selected = diaries.find((d) => d.id === selectedId) ?? null
   const editingItem =
@@ -102,6 +104,16 @@ export default function DiariesPage() {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
   }, [formMode])
+
+  useEffect(() => {
+    if (!masterKey) {
+      backfilledRef.current = false
+      return
+    }
+    if (!cryptoConfig?.configured || loading || backfilledRef.current) return
+    backfilledRef.current = true
+    void backfillDiaryKeyBackup(diaries, cryptoConfig)
+  }, [masterKey, cryptoConfig, diaries, loading])
 
   useEffect(() => {
     if (!shouldScrollRef.current) return

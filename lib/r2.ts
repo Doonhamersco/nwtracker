@@ -10,7 +10,14 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { Readable } from "stream";
 import { scopedDiaryObjectKey } from "@/lib/users/diary-access";
 
-export { isDiaryObjectKey, diaryVideoKey, diaryThumbKey } from "@/lib/r2-keys";
+export {
+  isDiaryObjectKey,
+  isDiaryMediaKey,
+  diaryVideoKey,
+  diaryThumbKey,
+  diaryMetaKey,
+  diaryVaultKey,
+} from "@/lib/r2-keys";
 
 interface R2Config {
   accountId: string;
@@ -141,20 +148,24 @@ export async function presignGetUrl(key: string, expiresIn = 900): Promise<strin
 }
 
 export async function deleteDiaryObjects(keys: string[]): Promise<void> {
-  const valid: string[] = [];
+  const valid = new Set<string>();
   for (const key of keys) {
-    try {
-      valid.push(scopedDiaryObjectKey(key, "read"));
-    } catch {
-      console.error("[r2] skipped an object key outside the signed-in user");
+    // Read keeps a legacy unprefixed object; write is the current users/<id>/ path.
+    // Missing keys are ignored by S3/R2 DeleteObjects.
+    for (const purpose of ["read", "write"] as const) {
+      try {
+        valid.add(scopedDiaryObjectKey(key, purpose));
+      } catch {
+        // Key is outside the signed-in user, or not valid for this purpose.
+      }
     }
   }
-  if (valid.length === 0) return;
+  if (valid.size === 0) return;
   const { client, bucket } = getClient();
   await client.send(
     new DeleteObjectsCommand({
       Bucket: bucket,
-      Delete: { Objects: valid.map((Key) => ({ Key })) },
+      Delete: { Objects: [...valid].map((Key) => ({ Key })) },
     })
   );
 }
