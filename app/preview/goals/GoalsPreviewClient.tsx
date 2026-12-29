@@ -1,6 +1,7 @@
 "use client"
 
 import { GoalCard, type GoalWithProgress } from "@/components/goals/GoalCard"
+import { GoalForm } from "@/components/goals/GoalForm"
 
 const SAMPLE_GOALS: GoalWithProgress[] = [
   {
@@ -18,6 +19,9 @@ const SAMPLE_GOALS: GoalWithProgress[] = [
       baselineValue: 0,
       baselineDate: "2026-01-01",
       completedAt: "2026-08-27",
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       isActive: true,
       createdAt: "2026-01-01T09:00:00.000Z",
     },
@@ -47,6 +51,9 @@ const SAMPLE_GOALS: GoalWithProgress[] = [
       baselineValue: 0,
       baselineDate: "2026-01-01",
       completedAt: "2026-08-31",
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       isActive: true,
       createdAt: "2026-01-01T09:00:00.000Z",
     },
@@ -76,6 +83,9 @@ const SAMPLE_GOALS: GoalWithProgress[] = [
       baselineValue: 82,
       baselineDate: "2026-01-01",
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       isActive: true,
       createdAt: "2026-01-01T09:00:00.000Z",
     },
@@ -105,6 +115,9 @@ const SAMPLE_GOALS: GoalWithProgress[] = [
       baselineValue: 0,
       baselineDate: "2026-09-01",
       completedAt: null,
+      actualValue: null,
+      actualValueText: null,
+      outcomeColor: null,
       isActive: true,
       createdAt: "2026-09-01T09:00:00.000Z",
     },
@@ -116,6 +129,70 @@ const SAMPLE_GOALS: GoalWithProgress[] = [
       isOnTrack: true,
       projectedCompletionDate: "2027-01-10",
       status: "on_track",
+    },
+    files: [],
+  },
+  {
+    goal: {
+      id: "bleep",
+      name: "12+ on Bleep Test 2 at Tulliallan.",
+      description: "I got 11.10 on the first attempt, I want 12 for the next one.",
+      targetValue: 12,
+      targetDate: "2027-01-22",
+      metricType: "LIFE_METRIC",
+      direction: "increase",
+      linkedMetricId: null,
+      linkedCategory: null,
+      linkedAccountId: null,
+      baselineValue: 0,
+      baselineDate: "2026-11-01",
+      completedAt: "2026-11-27",
+      actualValue: 11.1,
+      actualValueText: "11.10",
+      outcomeColor: "orange",
+      isActive: true,
+      createdAt: "2026-11-01T09:00:00.000Z",
+    },
+    progress: {
+      currentValue: 11.1,
+      baselineValue: 0,
+      targetValue: 12,
+      progressPercent: (11.1 / 12) * 100,
+      isOnTrack: false,
+      projectedCompletionDate: null,
+      status: "achieved",
+    },
+    files: [],
+  },
+  {
+    goal: {
+      id: "missed",
+      name: "Hit the range standard.",
+      description: "Did not meet the pass mark.",
+      targetValue: 40,
+      targetDate: "2026-12-01",
+      metricType: "LIFE_METRIC",
+      direction: "increase",
+      linkedMetricId: null,
+      linkedCategory: null,
+      linkedAccountId: null,
+      baselineValue: 0,
+      baselineDate: "2026-10-01",
+      completedAt: "2026-12-01",
+      actualValue: 18,
+      actualValueText: "18",
+      outcomeColor: "red",
+      isActive: true,
+      createdAt: "2026-10-01T09:00:00.000Z",
+    },
+    progress: {
+      currentValue: 18,
+      baselineValue: 0,
+      targetValue: 40,
+      progressPercent: 45,
+      isOnTrack: false,
+      projectedCompletionDate: null,
+      status: "achieved",
     },
     files: [],
   },
@@ -148,6 +225,31 @@ export function GoalsPreviewClient() {
             onDelete={() => undefined}
           />
         ))}
+      </div>
+      <div className="rounded-2xl border border-border bg-bg-card p-5">
+        <h2 className="mb-4 text-base font-semibold text-text">Close Goal</h2>
+        <GoalForm
+          defaultMarkCompleted
+          initial={{
+            id: "bleep",
+            name: "12+ on Bleep Test 2 at Tulliallan.",
+            description: "I got 11.10 on the first attempt, I want 12 for the next one.",
+            targetValue: 12,
+            targetDate: "2027-01-22",
+            metricType: "LIFE_METRIC",
+            direction: "increase",
+            linkedCategory: null,
+            linkedAccountId: null,
+            linkedMetricId: null,
+            completedAt: "2026-11-27",
+            actualValue: 11.1,
+            actualValueText: "11.10",
+            outcomeColor: "orange",
+            files: [],
+          }}
+          onSuccess={() => undefined}
+          onCancel={() => undefined}
+        />
       </div>
     </div>
   )

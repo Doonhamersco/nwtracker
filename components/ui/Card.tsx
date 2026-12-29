@@ -3,13 +3,15 @@ import { cn } from "@/lib/utils";
 interface CardProps {
   children: React.ReactNode;
   className?: string;
-  variant?: "default" | "completed" | "inset";
+  variant?: "default" | "completed" | "partial" | "missed" | "inset";
   padding?: "default" | "none" | "compact" | "hero";
 }
 
 const variantClasses = {
   default: "bg-bg-card border-border",
   completed: "bg-completed-bg border-completed-border",
+  partial: "bg-partial-bg border-partial-border",
+  missed: "bg-missed-bg border-missed-border",
   inset: "bg-bg-base border-border",
 };
 

@@ -86,7 +86,7 @@ export default function GoalsPage() {
             {formMode.kind === "create"
               ? "Create New Goal"
               : formMode.kind === "complete"
-                ? "Complete Goal"
+                ? "Close Goal"
                 : "Edit Goal"}
           </h2>
           <GoalForm
@@ -105,6 +105,9 @@ export default function GoalsPage() {
                     linkedAccountId: editingItem.goal.linkedAccountId,
                     linkedMetricId: editingItem.goal.linkedMetricId,
                     completedAt: editingItem.goal.completedAt,
+                    actualValue: editingItem.goal.actualValue,
+                    actualValueText: editingItem.goal.actualValueText,
+                    outcomeColor: editingItem.goal.outcomeColor,
                     files: editingItem.files,
                   }
                 : undefined

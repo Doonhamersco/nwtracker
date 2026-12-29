@@ -25,6 +25,16 @@
   --nw-completed-bg: #f0fdf4;
   --nw-completed-border: #86efac;
   --nw-completed-track: #dcfce7;
+  --nw-partial: #c2410c;
+  --nw-partial-bright: #f97316;
+  --nw-partial-bg: #fff7ed;
+  --nw-partial-border: #fdba74;
+  --nw-partial-track: #ffedd5;
+  --nw-missed: #dc2626;
+  --nw-missed-bright: #ef4444;
+  --nw-missed-bg: #fef2f2;
+  --nw-missed-border: #fca5a5;
+  --nw-missed-track: #fee2e2;
   --nw-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
 }
 
@@ -52,6 +62,16 @@
   --color-completed-bg: var(--nw-completed-bg);
   --color-completed-border: var(--nw-completed-border);
   --color-completed-track: var(--nw-completed-track);
+  --color-partial: var(--nw-partial);
+  --color-partial-bright: var(--nw-partial-bright);
+  --color-partial-bg: var(--nw-partial-bg);
+  --color-partial-border: var(--nw-partial-border);
+  --color-partial-track: var(--nw-partial-track);
+  --color-missed: var(--nw-missed);
+  --color-missed-bright: var(--nw-missed-bright);
+  --color-missed-bg: var(--nw-missed-bg);
+  --color-missed-border: var(--nw-missed-border);
+  --color-missed-track: var(--nw-missed-track);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

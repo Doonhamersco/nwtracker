@@ -1,6 +1,14 @@
 "use client"
 
 import { Card } from "@/components/ui/Card"
+import { formatGoalProgressPercent, formatGoalValue } from "@/lib/goals/format"
+import {
+  OUTCOME_CARD_STYLES,
+  outcomeBadgeLabel,
+  outcomeDateLabel,
+  resolvedOutcomeColor,
+  type GoalOutcomeColor,
+} from "@/lib/goals/outcome"
 import { goalDateCaption } from "@/lib/goals/progress"
 
 interface GoalProgress {
@@ -33,6 +41,9 @@ interface GoalRow {
   baselineValue: number | null
   baselineDate: string | null
   completedAt: string | null
+  actualValue: number | null
+  actualValueText: string | null
+  outcomeColor: GoalOutcomeColor | null
   isActive: boolean
   createdAt: string
 }
@@ -50,17 +61,6 @@ interface GoalCardProps {
   onDelete: () => void
 }
 
-function formatValue(value: number, metricType: GoalRow["metricType"]): string {
-  if (metricType !== "LIFE_METRIC" && value === 0) return "£0"
-  if (value >= 1_000_000) {
-    return "£" + (value / 1_000_000).toFixed(2) + "M"
-  }
-  if (value >= 1_000) {
-    return "£" + value.toLocaleString("en-GB", { maximumFractionDigits: 0 })
-  }
-  return value.toLocaleString("en-GB", { maximumFractionDigits: 2 })
-}
-
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -71,86 +71,94 @@ function formatDate(dateStr: string): string {
 
 export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) {
   const { goal, progress, files = [] } = item
-  const isCompleted = Boolean(goal.completedAt) || progress.status === "achieved"
+  const recordedResult = goal.actualValue !== null && goal.actualValue !== undefined
+  const outcomeColor =
+    resolvedOutcomeColor(goal) ??
+    (progress.status === "achieved" ? "green" : null)
+  const isClosed = Boolean(goal.completedAt) || progress.status === "achieved"
+  const outcomeStyle = outcomeColor ? OUTCOME_CARD_STYLES[outcomeColor] : null
   const STATUS_CONFIG = {
     achieved: { label: "Achieved", barColor: "bg-positive", badgeBg: "bg-positive/15 text-positive" },
     on_track: { label: "On Track", barColor: "bg-accent", badgeBg: "bg-accent/15 text-accent" },
     at_risk: { label: "At Risk", barColor: "bg-accent/60", badgeBg: "bg-accent/15 text-accent" },
     no_data: { label: "No Data", barColor: "bg-muted", badgeBg: "bg-muted/15 text-muted" },
   }
-  const cfg = STATUS_CONFIG[isCompleted ? "achieved" : progress.status]
-  const clampedPercent = isCompleted
+  const cfg = STATUS_CONFIG[isClosed ? "achieved" : progress.status]
+  const clampedPercent = isClosed && !recordedResult
     ? 100
     : Math.min(100, Math.max(0, progress.progressPercent ?? 0))
   const imageFiles = files.filter((f) => f.mimeType.startsWith("image/"))
+  const currentDisplay = formatGoalValue(
+    progress.currentValue,
+    goal.metricType,
+    recordedResult ? goal.actualValueText : null
+  )
 
   return (
-    <Card variant={isCompleted ? "completed" : "default"} className="flex flex-col gap-4">
+    <Card variant={outcomeStyle?.variant ?? "default"} className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold truncate text-text">{goal.name}</h3>
           {goal.description && (
-            <p className={`mt-0.5 text-sm line-clamp-3 ${isCompleted ? "text-text" : "text-muted"}`}>
+            <p className={`mt-0.5 text-sm line-clamp-3 ${isClosed ? "text-text" : "text-muted"}`}>
               {goal.description}
             </p>
           )}
         </div>
         <span
           className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            isCompleted
-              ? "border border-completed/30 bg-completed/15 text-completed"
-              : cfg.badgeBg
+            outcomeStyle ? outcomeStyle.badge : cfg.badgeBg
           }`}
         >
-          {isCompleted ? "Completed" : cfg.label}
+          {outcomeColor ? outcomeBadgeLabel(outcomeColor) : cfg.label}
         </span>
       </div>
 
       <div className="flex items-center gap-3">
         <div
           className={`flex-1 rounded-full h-2 overflow-hidden ${
-            isCompleted ? "bg-completed-track" : "bg-border"
+            outcomeStyle ? outcomeStyle.track : "bg-border"
           }`}
         >
           <div
             className={`h-full rounded-full transition-all ${
-              isCompleted ? "bg-completed-bright" : cfg.barColor
+              outcomeStyle ? outcomeStyle.bar : cfg.barColor
             }`}
             style={{ width: `${clampedPercent}%` }}
           />
         </div>
         <span
-          className={`shrink-0 text-sm font-medium w-10 text-right ${
-            isCompleted ? "text-completed" : "text-muted"
+          className={`shrink-0 text-sm font-medium min-w-10 text-right ${
+            outcomeStyle ? outcomeStyle.percent : "text-muted"
           }`}
         >
-          {isCompleted || progress.progressPercent !== null
-            ? `${Math.round(clampedPercent)}%`
+          {isClosed || progress.progressPercent !== null
+            ? formatGoalProgressPercent(clampedPercent)
             : "—"}
         </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-xs">
         <div className="flex flex-col gap-0.5">
-          <span className="text-muted uppercase tracking-wide">Current</span>
-          <span className="font-semibold text-text">
-            {formatValue(progress.currentValue, goal.metricType)}
+          <span className="text-muted uppercase tracking-wide">
+            {recordedResult && isClosed ? "Actual" : "Current"}
           </span>
+          <span className="font-semibold text-text">{currentDisplay}</span>
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="text-muted uppercase tracking-wide">Target</span>
           <span className="font-semibold text-text">
-            {formatValue(progress.targetValue, goal.metricType)}
+            {formatGoalValue(progress.targetValue, goal.metricType)}
           </span>
           <span className="text-muted">by {formatDate(goal.targetDate)}</span>
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="text-muted uppercase tracking-wide">
-            {isCompleted ? "Completed" : "Projected"}
+            {outcomeColor ? outcomeDateLabel(outcomeColor) : isClosed ? "Completed" : "Projected"}
           </span>
           <span className="font-semibold text-text">
             {goalDateCaption({
-              isCompleted,
+              isCompleted: isClosed,
               completedAt: goal.completedAt,
               projectedCompletionDate: progress.projectedCompletionDate,
               formatDate,
@@ -168,7 +176,7 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
               target="_blank"
               rel="noreferrer"
               className={`h-16 w-16 overflow-hidden rounded-lg border ${
-                isCompleted ? "border-completed-border" : "border-border"
+                outcomeStyle ? outcomeStyle.border : "border-border"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -184,14 +192,14 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
 
       <div
         className={`flex items-center justify-between gap-2 border-t pt-3 ${
-          isCompleted ? "border-completed-border" : "border-border"
+          outcomeStyle ? outcomeStyle.border : "border-border"
         }`}
       >
         <button
           type="button"
           onClick={onDelete}
           className={`text-sm transition-colors px-2 py-1.5 rounded-lg hover:text-negative hover:bg-negative/10 ${
-            isCompleted ? "text-text" : "text-muted"
+            isClosed ? "text-text" : "text-muted"
           }`}
         >
           Delete
@@ -204,7 +212,7 @@ export function GoalCard({ item, onEdit, onComplete, onDelete }: GoalCardProps) 
           >
             Edit
           </button>
-          {!isCompleted && (
+          {!isClosed && (
             <button
               type="button"
               onClick={onComplete}

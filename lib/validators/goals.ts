@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { goalDirectionEnum, goalMetricTypeEnum } from "@/db/schema";
+import { goalDirectionEnum, goalMetricTypeEnum, goalOutcomeColorEnum } from "@/db/schema";
 import { accountCategoryEnum } from "@/db/schema";
+import { parseGoalNumberInput } from "@/lib/goals/format";
 
 const isoDate = z
   .string()
@@ -20,7 +21,21 @@ const goalFields = {
   baselineDate: isoDate.optional(),
   isActive: z.boolean().optional(),
   completedAt: isoDate.nullable().optional(),
+  actualValue: z.number().finite().nullable().optional(),
+  actualValueText: z.string().max(32).nullable().optional(),
+  outcomeColor: z.enum(goalOutcomeColorEnum).nullable().optional(),
 };
+
+function actualResultAllowed(data: {
+  actualValue?: number | null;
+  actualValueText?: string | null;
+}): boolean {
+  if (data.actualValueText !== undefined && data.actualValueText !== null) {
+    if (data.actualValueText.trim() === "") return data.actualValue == null;
+    return parseGoalNumberInput(data.actualValueText) !== null;
+  }
+  return true;
+}
 
 function targetAllowed(
   metricType: string | undefined,
@@ -49,6 +64,13 @@ export const createGoalSchema = z.object(goalFields).superRefine((data, ctx) => 
       message: targetMessage(data.metricType, data.direction),
     });
   }
+  if (!actualResultAllowed(data)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["actualValueText"],
+      message: "actual result must be a number",
+    });
+  }
 });
 
 export const updateGoalSchema = z
@@ -66,8 +88,18 @@ export const updateGoalSchema = z
     baselineDate: goalFields.baselineDate,
     isActive: goalFields.isActive,
     completedAt: goalFields.completedAt,
+    actualValue: goalFields.actualValue,
+    actualValueText: goalFields.actualValueText,
+    outcomeColor: goalFields.outcomeColor,
   })
   .superRefine((data, ctx) => {
+    if (!actualResultAllowed(data)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["actualValueText"],
+        message: "actual result must be a number",
+      });
+    }
     if (data.targetValue === undefined) return;
     if (data.metricType === undefined && data.direction === undefined) {
       if (data.targetValue < 0) {

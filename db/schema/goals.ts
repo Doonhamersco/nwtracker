@@ -16,6 +16,10 @@ export const goalDirectionEnum = ["increase", "decrease"] as const;
 
 export type GoalDirection = (typeof goalDirectionEnum)[number];
 
+export const goalOutcomeColorEnum = ["green", "orange", "red"] as const;
+
+export type GoalOutcomeColor = (typeof goalOutcomeColorEnum)[number];
+
 export const goals = sqliteTable("goals", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -43,6 +47,12 @@ export const goals = sqliteTable("goals", {
   baselineDate: text("baseline_date"), // ISO date string
   // Set when the user marks the goal complete (ISO date YYYY-MM-DD)
   completedAt: text("completed_at"),
+  // Recorded result when the goal is closed. Null keeps the live/current figure.
+  actualValue: real("actual_value"),
+  // Original typed spelling, so 11.10 stays distinct from 11.1 on life-metric goals.
+  actualValueText: text("actual_value_text"),
+  // green / orange / red for a closed goal. Null on completed rows means green.
+  outcomeColor: text("outcome_color", { enum: goalOutcomeColorEnum }),
   isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   createdAt: text("created_at")
     .notNull()
