@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { GoalCard, type GoalWithProgress } from "@/components/goals/GoalCard"
 import { GoalForm } from "@/components/goals/GoalForm"
+import { sortGoalsActiveFirst } from "@/lib/goals/sort"
 import { Target } from "lucide-react"
 
 type FormMode = { kind: "create" } | { kind: "edit" | "complete"; goalId: string }
@@ -25,7 +26,7 @@ export default function GoalsPage() {
       const res = await fetch("/api/goals")
       if (!res.ok) throw new Error("Failed to load goals")
       const data = (await res.json()) as GoalWithProgress[]
-      setGoals(data)
+      setGoals(sortGoalsActiveFirst(data))
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
     } finally {

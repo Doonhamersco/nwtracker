@@ -35,6 +35,7 @@ import { createGoalSchema } from "@/lib/validators/goals";
 import { goalDateCaption } from "@/lib/goals/progress";
 import { formatGoalProgressPercent, formatGoalValue, parseGoalNumberInput } from "@/lib/goals/format";
 import { resolvedOutcomeColor } from "@/lib/goals/outcome";
+import { isClosedGoal, sortGoalsActiveFirst } from "@/lib/goals/sort";
 import { GoalForm, METRIC_TYPE_OPTIONS } from "@/components/goals/GoalForm";
 import { GoalCard } from "@/components/goals/GoalCard";
 import type { GoalRow } from "@/lib/services/goals";
@@ -195,6 +196,121 @@ describe("listGoals", () => {
 
     const result = listGoals();
     expect(result.find((g) => g.goal.name === "Inactive Goal")).toBeUndefined();
+  });
+
+  it("lists active goals before completed, partial, and missed goals", () => {
+    const completed = createGoal({
+      name: "Buy my first car.",
+      targetValue: 8000,
+      targetDate: "2027-06-13",
+      metricType: "LIFE_METRIC",
+      completedAt: "2026-08-27",
+    });
+    const activeA = createGoal({
+      name: "Hit 90kg",
+      targetValue: 90,
+      targetDate: "2027-03-01",
+      metricType: "LIFE_METRIC",
+      baselineValue: 82,
+    });
+    const partial = createGoal({
+      name: "12+ on Bleep Test 2 at Tulliallan.",
+      targetValue: 12,
+      targetDate: "2027-01-22",
+      metricType: "LIFE_METRIC",
+      baselineValue: 0,
+      completedAt: "2026-11-27",
+      actualValueText: "11.10",
+      outcomeColor: "orange",
+    });
+    const activeB = createGoal({
+      name: "Student Loan paid off",
+      targetValue: 0,
+      targetDate: "2030-10-24",
+      metricType: "DEBT_PAYOFF",
+    });
+    const missed = createGoal({
+      name: "Hit the range standard.",
+      targetValue: 40,
+      targetDate: "2026-12-01",
+      metricType: "LIFE_METRIC",
+      baselineValue: 0,
+      completedAt: "2026-12-01",
+      actualValueText: "18",
+      outcomeColor: "red",
+    });
+    const activeC = createGoal({
+      name: "Reach 10k Liquid",
+      targetValue: 10000,
+      targetDate: "2027-12-01",
+      metricType: "NET_WORTH",
+    });
+
+    const listed = listGoals();
+    const originalOrder = db
+      .select()
+      .from(goals)
+      .all()
+      .map((row) => row.name);
+    const expected = [
+      ...originalOrder.filter((name) =>
+        [activeA.name, activeB.name, activeC.name].includes(name)
+      ),
+      ...originalOrder.filter((name) =>
+        [completed.name, partial.name, missed.name].includes(name)
+      ),
+    ];
+    expect(listed.map((item) => item.goal.name)).toEqual(expected);
+    expect(listed.slice(0, 3).every((item) => !isClosedGoal(item))).toBe(true);
+    expect(listed.slice(3).every((item) => isClosedGoal(item))).toBe(true);
+  });
+
+  it("treats a goal that already reached its target as closed for ordering", () => {
+    insertSnapshot(5000, "2024-01-01T00:00:00.000Z", false);
+    insertSnapshot(12000, "2024-06-01T00:00:00.000Z", false);
+
+    const reached = createGoal({
+      name: "Reach £10k",
+      targetValue: 10000,
+      targetDate: "2027-01-01",
+      metricType: "NET_WORTH",
+      baselineValue: 5000,
+    });
+    const stillOpen = createGoal({
+      name: "Reach £50k",
+      targetValue: 50000,
+      targetDate: "2030-01-01",
+      metricType: "NET_WORTH",
+      baselineValue: 5000,
+    });
+
+    const result = listGoals();
+    expect(result.map((item) => item.goal.id)).toEqual([stillOpen.id, reached.id]);
+    expect(result[1].progress.status).toBe("achieved");
+  });
+});
+
+describe("sortGoalsActiveFirst", () => {
+  it("keeps active goals first and preserves order within each group", () => {
+    const items = [
+      { goal: { id: "c1", completedAt: "2026-08-27" }, progress: { status: "achieved" } },
+      { goal: { id: "a1", completedAt: null }, progress: { status: "no_data" } },
+      { goal: { id: "p1", completedAt: "2026-11-27" }, progress: { status: "achieved" } },
+      { goal: { id: "a2", completedAt: null }, progress: { status: "at_risk" } },
+      { goal: { id: "m1", completedAt: "2026-12-01" }, progress: { status: "achieved" } },
+      { goal: { id: "a3", completedAt: null }, progress: { status: "on_track" } },
+    ];
+
+    expect(sortGoalsActiveFirst(items).map((item) => item.goal.id)).toEqual([
+      "a1",
+      "a2",
+      "a3",
+      "c1",
+      "p1",
+      "m1",
+    ]);
+    expect(isClosedGoal(items[0])).toBe(true);
+    expect(isClosedGoal(items[1])).toBe(false);
   });
 });
 

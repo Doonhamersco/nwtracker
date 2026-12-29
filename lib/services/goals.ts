@@ -14,6 +14,7 @@ import {
   parseGoalNumberInput,
 } from "@/lib/goals/format";
 import { isGoalOutcomeColor } from "@/lib/goals/outcome";
+import { sortGoalsActiveFirst } from "@/lib/goals/sort";
 import {
   effectiveBaseline,
   goalProgressPercent,
@@ -596,7 +597,7 @@ export function listGoals(): GoalWithProgress[] {
     .where(eq(goals.isActive, true))
     .all();
 
-  return allGoals.map(withProgress);
+  return sortGoalsActiveFirst(allGoals.map(withProgress));
 }
 
 export function getGoalById(id: string): GoalWithProgress | null {
