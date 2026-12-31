@@ -34,6 +34,7 @@ export const NAV_SECTIONS: NavSection[] = [
 export const MORE_NAV_FOLDER = {
   label: "More",
   items: [
+    { href: "/trades", label: "Trades" },
     { href: "/assets", label: "Accounts" },
     { href: "/plan", label: "Plan" },
     { href: "/reports", label: "Reports" },
