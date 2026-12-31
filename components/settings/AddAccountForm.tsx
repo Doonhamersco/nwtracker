@@ -15,6 +15,7 @@ const ACCOUNT_TYPES = [
 const ACCOUNT_CATEGORIES = [
   { value: "CASH", label: "Cash" },
   { value: "ISA", label: "ISA" },
+  { value: "LISA", label: "Lifetime ISA" },
   { value: "CRYPTO", label: "Crypto" },
   { value: "VEHICLE", label: "Vehicle" },
   { value: "STUDENT_LOAN", label: "Student Loan" },
@@ -30,6 +31,7 @@ const ACCOUNT_WRAPPERS = [
   { value: "STOCKS_ISA", label: "Stocks & Shares ISA" },
   { value: "CASH_ISA", label: "Cash ISA" },
   { value: "SIPP", label: "SIPP" },
+  { value: "LISA", label: "Lifetime ISA" },
 ] as const
 
 type AccountType = "ASSET" | "LIABILITY"
@@ -136,6 +138,7 @@ export function AddAccountForm({ onSuccess, onCancel }: AddAccountFormProps) {
               const next = e.target.value
               setCategory(next)
               if (next === "ISA" && wrapper === "NONE") setWrapper("STOCKS_ISA")
+              if (next === "LISA") setWrapper("LISA")
             }}
             className={inputClass}
           >
@@ -162,7 +165,7 @@ export function AddAccountForm({ onSuccess, onCancel }: AddAccountFormProps) {
           ))}
         </select>
         <p className="mt-1 text-xs text-muted">
-          Tag a Stocks &amp; Shares ISA or SIPP so the Plan page can overlay actual balances.
+          Tag a Stocks &amp; Shares ISA, Lifetime ISA, or SIPP so Plan and Overview can find the right pots.
         </p>
       </div>
 

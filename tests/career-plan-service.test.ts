@@ -28,7 +28,12 @@ describe("getPlan", () => {
     expect(plan.assumptions.startDate).toBe("2026-10-01");
     expect(plan.assumptions.dateOfBirth).toBe("2005-01-01");
     expect(plan.assumptions.isaMonthlyGbp).toBe(300);
-    expect(plan.assumptions.policeContributionRate).toBe(0.1344);
+    expect(plan.assumptions.policeContributionRate).toBe(0.137);
+    expect(plan.assumptions.payAwardRate).toBe(0.035);
+    expect(plan.assumptions.incrementStartDate).toBe("2026-09-01");
+    expect(plan.assumptions.studentLoanEnabled).toBe(true);
+    expect(plan.assumptions.monthlyPostTaxDeduction).toBe(50);
+    expect(plan.assumptions.payScale[0]).toBe(34_001);
     expect(plan.projection.milestones.length).toBeGreaterThan(0);
   });
 

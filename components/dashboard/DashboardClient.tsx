@@ -17,6 +17,7 @@ import { FitnessLink } from "@/components/dashboard/FitnessLink";
 import { KpiStrip } from "@/components/dashboard/KpiStrip";
 import { useCheckinDueLabel, useDashboardPrefs } from "@/components/dashboard/useDashboardPrefs";
 import { Card } from "@/components/ui/Card";
+import { LisaTracker, type LisaTrackerPayload } from "@/components/lisa/LisaTracker";
 import type { AccountMove, SeriesPoint } from "@/lib/dashboard-kpis";
 import {
   displayedSnapshotWorth,
@@ -70,6 +71,7 @@ interface DashboardClientProps {
   /** Current physical-asset total, added to the live net worth figure. */
   physicalAssetsGbp?: number;
   physicalHoldings?: Array<{ category: string; valueGbp: number }>;
+  initialLisa?: LisaTrackerPayload | null;
 }
 
 function computeNetWorthFromValuations(
@@ -119,6 +121,7 @@ export function DashboardClient({
   fitnessSummary,
   physicalAssetsGbp = 0,
   physicalHoldings = [],
+  initialLisa = null,
 }: DashboardClientProps) {
   const { timeframe, setTimeframe, hideDebt, setHideDebt, hideAssets, setHideAssets } =
     useDashboardPrefs();
@@ -325,6 +328,8 @@ export function DashboardClient({
       />
 
       <FitnessLink summary={fitnessSummary} />
+
+      <LisaTracker initialData={initialLisa} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="flex flex-col">

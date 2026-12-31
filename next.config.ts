@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/spending",
+        destination: "/",
+        permanent: false,
+      },
+      {
+        source: "/spending/:path*",
+        destination: "/",
+        permanent: false,
+      },
+      {
         source: "/subscriptions",
         destination: "/expenses",
         permanent: false,

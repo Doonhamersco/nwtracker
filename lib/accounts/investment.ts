@@ -1,4 +1,4 @@
-const INVESTMENT_CATEGORIES = new Set(["ISA", "PENSION", "STOCKS", "CRYPTO"]);
+const INVESTMENT_CATEGORIES = new Set(["ISA", "LISA", "PENSION", "STOCKS", "CRYPTO"]);
 
 export function isInvestmentCategory(category: string): boolean {
   return INVESTMENT_CATEGORIES.has(category);

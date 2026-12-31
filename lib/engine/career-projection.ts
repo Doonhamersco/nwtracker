@@ -8,11 +8,15 @@ import {
 } from "@/lib/engine/police-care";
 import { sippTopSliceAnnual } from "@/lib/engine/sipp-topslices";
 import { monthlyTakeHome } from "@/lib/engine/scottish-tax";
+import {
+  DEFAULT_INCREMENT_START,
+  DEFAULT_MONTHLY_POST_TAX,
+  DEFAULT_PAY_AWARD_RATE,
+  SCALE_2026,
+  SPPA_PENSION_RATE,
+} from "@/lib/engine/police-pay";
 
-export const DEFAULT_CONSTABLE_PAY_SCALE: number[] = Array.from(
-  { length: 10 },
-  (_, i) => Math.round(34_000 + (55_000 - 34_000) * (i / 9))
-);
+export const DEFAULT_CONSTABLE_PAY_SCALE: number[] = [...SCALE_2026];
 
 export const DEFAULT_START_DATE = "2026-10-01";
 
@@ -32,6 +36,10 @@ export interface CareerPlanAssumptions {
   commuteFraction: number;
   payScale: number[];
   projectionYears: number;
+  payAwardRate: number;
+  incrementStartDate: string;
+  studentLoanEnabled: boolean;
+  monthlyPostTaxDeduction: number;
 }
 
 export function defaultAssumptions(): CareerPlanAssumptions {
@@ -40,15 +48,19 @@ export function defaultAssumptions(): CareerPlanAssumptions {
     dateOfBirth: DATE_OF_BIRTH,
     npa: 60,
     sippAccessAge: 57,
-    policeContributionRate: 0.1344,
+    policeContributionRate: SPPA_PENSION_RATE,
     accrualDivisor: 55.3,
-    scottishHigherRateThreshold: 43_663,
+    scottishHigherRateThreshold: 43_662,
     isaMonthlyGbp: 300,
     expectedRealReturn: 0.07,
     commutationFactor: 12,
     commuteFraction: 0.25,
     payScale: [...DEFAULT_CONSTABLE_PAY_SCALE],
     projectionYears: 30,
+    payAwardRate: DEFAULT_PAY_AWARD_RATE,
+    incrementStartDate: DEFAULT_INCREMENT_START,
+    studentLoanEnabled: true,
+    monthlyPostTaxDeduction: DEFAULT_MONTHLY_POST_TAX,
   };
 }
 
@@ -193,6 +205,8 @@ export function projectCareer(
         policeContributionRate: assumptions.policeContributionRate,
         sippAnnual,
         higherRateThreshold: assumptions.scottishHigherRateThreshold,
+        studentLoan: assumptions.studentLoanEnabled,
+        monthlyPostTaxDeduction: assumptions.monthlyPostTaxDeduction,
       }),
       isaMonthly: assumptions.isaMonthlyGbp,
     });
