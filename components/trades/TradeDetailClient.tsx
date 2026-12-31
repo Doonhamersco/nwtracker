@@ -13,11 +13,13 @@ import {
   formatTradeDateTime,
   formatTradePnlGbp,
   formatTradePnlPct,
+  hypotheticalOutcomeLabel,
   nowDateTimeLocal,
   pnlTone,
   statusLabel,
   toDateTimeLocal,
 } from "@/lib/trades/format"
+import { resolveHypotheticalOutcome } from "@/lib/trades/hypothetical"
 import { ImageLightbox } from "./ImageLightbox"
 import { TradeForm, draftToPayload, type TradeDraft } from "./TradeForm"
 import type { Trade, TradeImage, TradeUpdate } from "./types"
@@ -39,6 +41,8 @@ export function TradeDetailClient({
   const router = useRouter()
   const [trade, setTrade] = useState(initialTrade)
   const [editOpen, setEditOpen] = useState(false)
+  const [closeOpen, setCloseOpen] = useState(false)
+  const [closeOutcome, setCloseOutcome] = useState<"" | "successful" | "unsuccessful">("")
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
   const [editingUpdate, setEditingUpdate] = useState<TradeUpdate | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -54,10 +58,18 @@ export function TradeDetailClient({
 
   async function saveTrade(draft: TradeDraft, images: File[], removedImageIds: string[]) {
     if (preview) {
+      const payload = draftToPayload(draft)
       setTrade((current) => ({
         ...current,
-        ...draftToPayload(draft),
+        ...payload,
         ticker: draft.ticker.toUpperCase(),
+        resolvedHypotheticalOutcome: resolveHypotheticalOutcome({
+          isHypothetical: payload.isHypothetical,
+          status: payload.status,
+          hypotheticalOutcome: payload.hypotheticalOutcome,
+          pnlGbp: payload.pnlGbp,
+          pnlPct: payload.pnlPct,
+        }),
       }))
       setEditOpen(false)
       return
@@ -84,17 +96,33 @@ export function TradeDetailClient({
     await reload()
   }
 
-  async function closeTrade() {
+  async function closeTrade(outcome: "" | "successful" | "unsuccessful" = "") {
     if (preview) {
-      setTrade((current) => ({ ...current, status: "closed", closedAt: current.closedAt ?? current.openedAt }))
+      setTrade((current) => {
+        const next = {
+          ...current,
+          status: "closed" as const,
+          closedAt: current.closedAt ?? current.openedAt,
+          hypotheticalOutcome: current.isHypothetical && outcome ? outcome : current.hypotheticalOutcome,
+        }
+        return {
+          ...next,
+          resolvedHypotheticalOutcome: resolveHypotheticalOutcome(next),
+        }
+      })
+      setCloseOpen(false)
       return
     }
     const res = await fetch(`/api/trades/${trade.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "closed" }),
+      body: JSON.stringify({
+        status: "closed",
+        ...(trade.isHypothetical ? { hypotheticalOutcome: outcome || null } : {}),
+      }),
     })
     if (!res.ok) throw new Error("Could not close trade")
+    setCloseOpen(false)
     await reload()
   }
 
@@ -224,6 +252,22 @@ export function TradeDetailClient({
               <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] font-medium text-muted">
                 {statusLabel(trade.status)}
               </span>
+              {trade.isHypothetical && (
+                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">
+                  Hypothetical
+                </span>
+              )}
+              {trade.isHypothetical && hypotheticalOutcomeLabel(trade.resolvedHypotheticalOutcome) && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    trade.resolvedHypotheticalOutcome === "successful"
+                      ? "bg-completed-bg text-completed"
+                      : "bg-missed-bg text-missed"
+                  }`}
+                >
+                  {hypotheticalOutcomeLabel(trade.resolvedHypotheticalOutcome)}
+                </span>
+              )}
             </div>
             {trade.title && <p className="mt-1 text-sm text-muted">{trade.title}</p>}
             <p className="mt-2 text-xs text-muted">
@@ -234,6 +278,9 @@ export function TradeDetailClient({
             </p>
           </div>
           <div className={`text-left sm:text-right ${pnlTone(trade.pnlGbp ?? trade.pnlPct)}`}>
+            {trade.isHypothetical && (
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Paper P&amp;L</p>
+            )}
             <p className="font-display text-2xl font-medium">{formatTradePnlGbp(trade.pnlGbp)}</p>
             <p className="text-sm">{formatTradePnlPct(trade.pnlPct)}</p>
           </div>
@@ -257,7 +304,14 @@ export function TradeDetailClient({
           {trade.status !== "closed" && (
             <button
               type="button"
-              onClick={() => void closeTrade().catch((err) => setError(err.message))}
+              onClick={() => {
+                if (trade.isHypothetical) {
+                  setCloseOutcome(trade.hypotheticalOutcome ?? "")
+                  setCloseOpen(true)
+                  return
+                }
+                void closeTrade().catch((err) => setError(err.message))
+              }}
               className="rounded-lg bg-accent px-3 py-1.5 text-sm text-bg-base hover:bg-accent-hover"
             >
               Close
@@ -295,6 +349,7 @@ export function TradeDetailClient({
           <JournalComposer
             key={editingUpdate?.id ?? "new"}
             initial={editingUpdate}
+            paper={trade.isHypothetical}
             onCancel={editingUpdate ? () => setEditingUpdate(null) : undefined}
             onSave={saveUpdate}
           />
@@ -337,7 +392,9 @@ export function TradeDetailClient({
                 <p className="mt-2 text-xs text-muted">
                   Snapshot
                   {update.priceSnapshot != null ? ` · ${formatLevel(update.priceSnapshot, trade.currency)}` : ""}
-                  {update.pnlGbpSnapshot != null ? ` · ${formatTradePnlGbp(update.pnlGbpSnapshot)}` : ""}
+                  {update.pnlGbpSnapshot != null
+                    ? ` · ${trade.isHypothetical ? "Paper " : ""}${formatTradePnlGbp(update.pnlGbpSnapshot)}`
+                    : ""}
                   {update.pnlPctSnapshot != null ? ` · ${formatTradePnlPct(update.pnlPctSnapshot)}` : ""}
                 </p>
               )}
@@ -354,6 +411,63 @@ export function TradeDetailClient({
         </ol>
       </section>
 
+      {closeOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
+          <button type="button" className="absolute inset-0" aria-label="Close" onClick={() => setCloseOpen(false)} />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="close-hypothetical-title"
+            className="relative z-10 w-full max-w-md rounded-t-3xl bg-bg-card p-5 shadow-xl sm:rounded-3xl"
+          >
+            <h2 id="close-hypothetical-title" className="font-display text-lg font-medium text-text">
+              Close hypothetical trade
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Record whether this paper setup worked. Paper P&amp;L stays out of realised results.
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted">
+                Outcome
+              </span>
+              <select
+                value={closeOutcome}
+                onChange={(event) =>
+                  setCloseOutcome(event.target.value as "" | "successful" | "unsuccessful")
+                }
+                className="w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-sm text-text focus:border-accent focus:outline-none"
+              >
+                <option value="">From paper P&amp;L</option>
+                <option value="successful">Successful</option>
+                <option value="unsuccessful">Unsuccessful</option>
+              </select>
+            </label>
+            {trade.pnlGbp == null && trade.pnlPct == null && !closeOutcome && (
+              <p className="mt-2 text-xs text-muted">
+                No paper P&amp;L is recorded yet. Pick Successful or Unsuccessful so this trade can count
+                in the hypothetical record.
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCloseOpen(false)}
+                className="rounded-lg border border-border-strong px-4 py-2 text-sm text-text hover:bg-bg-hover"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void closeTrade(closeOutcome).catch((err) => setError(err.message))}
+                className="rounded-lg bg-accent px-4 py-2 text-sm text-bg-base hover:bg-accent-hover"
+              >
+                Close trade
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <TradeForm
         key={editOpen ? `edit-${trade.id}` : "closed"}
         open={editOpen}
@@ -368,10 +482,12 @@ export function TradeDetailClient({
 
 function JournalComposer({
   initial,
+  paper = false,
   onSave,
   onCancel,
 }: {
   initial: TradeUpdate | null
+  paper?: boolean
   onSave: (
     payload: {
       type: TradeUpdateType
@@ -478,11 +594,11 @@ function JournalComposer({
           <input value={priceSnapshot} onChange={(event) => setPriceSnapshot(event.target.value)} className={inputClass} />
         </label>
         <label>
-          <span className={labelClass}>P&amp;L £</span>
+          <span className={labelClass}>{paper ? "Paper P&L £" : "P&L £"}</span>
           <input value={pnlGbpSnapshot} onChange={(event) => setPnlGbpSnapshot(event.target.value)} className={inputClass} />
         </label>
         <label>
-          <span className={labelClass}>P&amp;L %</span>
+          <span className={labelClass}>{paper ? "Paper P&L %" : "P&L %"}</span>
           <input value={pnlPctSnapshot} onChange={(event) => setPnlPctSnapshot(event.target.value)} className={inputClass} />
         </label>
       </div>

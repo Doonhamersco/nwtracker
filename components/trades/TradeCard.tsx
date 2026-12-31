@@ -8,6 +8,7 @@ import {
   formatLevel,
   formatTradePnlGbp,
   formatTradePnlPct,
+  hypotheticalOutcomeLabel,
   pnlTone,
   statusLabel,
 } from "@/lib/trades/format"
@@ -33,10 +34,21 @@ export function TradeCard({
               {directionLabel(trade.direction)}
             </Badge>
             <Badge tone={trade.status}>{statusLabel(trade.status)}</Badge>
+            {trade.isHypothetical && <Badge tone="hypothetical">Hypothetical</Badge>}
+            {trade.isHypothetical && hypotheticalOutcomeLabel(trade.resolvedHypotheticalOutcome) && (
+              <Badge
+                tone={trade.resolvedHypotheticalOutcome === "successful" ? "successful" : "unsuccessful"}
+              >
+                {hypotheticalOutcomeLabel(trade.resolvedHypotheticalOutcome)}
+              </Badge>
+            )}
           </div>
           {trade.title && <p className="mt-0.5 truncate text-sm text-muted">{trade.title}</p>}
         </div>
         <div className={`text-right ${pnlTone(trade.pnlGbp ?? trade.pnlPct)}`}>
+          {trade.isHypothetical && (
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted">Paper P&amp;L</p>
+          )}
           <p className="text-sm font-semibold">{formatTradePnlGbp(trade.pnlGbp)}</p>
           <p className="text-xs">{formatTradePnlPct(trade.pnlPct)}</p>
         </div>
@@ -96,7 +108,7 @@ function Badge({
   tone,
 }: {
   children: React.ReactNode
-  tone: "long" | "short" | "open" | "closed" | "watching"
+  tone: "long" | "short" | "open" | "closed" | "watching" | "hypothetical" | "successful" | "unsuccessful"
 }) {
   const styles = {
     long: "bg-positive/10 text-positive",
@@ -104,6 +116,9 @@ function Badge({
     open: "bg-accent/10 text-accent",
     closed: "bg-bg-hover text-muted",
     watching: "bg-partial-bg text-partial",
+    hypothetical: "bg-accent/10 text-accent",
+    successful: "bg-completed-bg text-completed",
+    unsuccessful: "bg-missed-bg text-missed",
   } as const
   return (
     <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${styles[tone]}`}>

@@ -1,4 +1,5 @@
 import type { Trade, TradeListItem } from "@/lib/services/trades";
+import { resolveHypotheticalOutcome } from "@/lib/trades/hypothetical";
 
 function listItem(trade: Trade): TradeListItem {
   const { updates, images, ...rest } = trade;
@@ -10,8 +11,28 @@ function listItem(trade: Trade): TradeListItem {
   };
 }
 
+function sampleTrade(
+  trade: Omit<Trade, "isHypothetical" | "hypotheticalOutcome" | "resolvedHypotheticalOutcome"> &
+    Partial<Pick<Trade, "isHypothetical" | "hypotheticalOutcome">>
+): Trade {
+  const isHypothetical = Boolean(trade.isHypothetical);
+  const hypotheticalOutcome = trade.hypotheticalOutcome ?? null;
+  return {
+    ...trade,
+    isHypothetical,
+    hypotheticalOutcome,
+    resolvedHypotheticalOutcome: resolveHypotheticalOutcome({
+      isHypothetical,
+      status: trade.status,
+      hypotheticalOutcome,
+      pnlGbp: trade.pnlGbp,
+      pnlPct: trade.pnlPct,
+    }),
+  };
+}
+
 export const SAMPLE_TRADES: Trade[] = [
-  {
+  sampleTrade({
     id: "sample-soxl",
     ticker: "SOXL",
     title: "Semis continuation",
@@ -80,8 +101,8 @@ export const SAMPLE_TRADES: Trade[] = [
         images: [],
       },
     ],
-  },
-  {
+  }),
+  sampleTrade({
     id: "sample-btc",
     ticker: "BTC",
     title: "Range reclaim",
@@ -122,8 +143,8 @@ export const SAMPLE_TRADES: Trade[] = [
         images: [],
       },
     ],
-  },
-  {
+  }),
+  sampleTrade({
     id: "sample-nvda",
     ticker: "NVDA",
     title: "Earnings drift watch",
@@ -150,8 +171,8 @@ export const SAMPLE_TRADES: Trade[] = [
     imageCount: 0,
     images: [],
     updates: [],
-  },
-  {
+  }),
+  sampleTrade({
     id: "sample-tsla",
     ticker: "TSLA",
     title: "Failed breakout",
@@ -192,7 +213,137 @@ export const SAMPLE_TRADES: Trade[] = [
         images: [],
       },
     ],
-  },
+  }),
+  sampleTrade({
+    id: "sample-amd-paper",
+    ticker: "AMD",
+    title: "Paper breakout",
+    direction: "long",
+    status: "closed",
+    timeframe: "Weekly",
+    openedAt: "2026-11-10",
+    closedAt: "2026-12-02",
+    positionSizeGbp: 1500,
+    entryPrice: 142,
+    stopLoss: 132,
+    targetPrice: 162,
+    exitPrice: 158,
+    currency: "USD",
+    pnlGbp: 169.01,
+    pnlPct: 11.27,
+    pnlOverridden: false,
+    tags: ["semis", "paper"],
+    thesis: "Paper long of a weekly higher low. Tracking the setup without putting capital on.",
+    createdAt: "2026-11-10T10:00:00.000Z",
+    updatedAt: "2026-12-02T16:00:00.000Z",
+    holdDays: 22,
+    updateCount: 1,
+    imageCount: 0,
+    images: [],
+    isHypothetical: true,
+    updates: [
+      {
+        id: "sample-amd-paper-1",
+        tradeId: "sample-amd-paper",
+        type: "exit",
+        occurredAt: "2026-12-02T16:00:00.000Z",
+        content: "Paper exit into the target zone. Setup worked without a real fill.",
+        priceSnapshot: 158,
+        pnlGbpSnapshot: 169.01,
+        pnlPctSnapshot: 11.27,
+        createdAt: "2026-12-02T16:00:00.000Z",
+        updatedAt: "2026-12-02T16:00:00.000Z",
+        images: [],
+      },
+    ],
+  }),
+  sampleTrade({
+    id: "sample-shop-paper",
+    ticker: "SHOP",
+    title: "Paper reclaim",
+    direction: "long",
+    status: "closed",
+    timeframe: "Multi-week",
+    openedAt: "2026-10-20",
+    closedAt: "2026-11-18",
+    positionSizeGbp: 1200,
+    entryPrice: 98,
+    stopLoss: 90,
+    targetPrice: 118,
+    exitPrice: 112,
+    currency: "USD",
+    pnlGbp: 171.43,
+    pnlPct: 14.29,
+    pnlOverridden: false,
+    tags: ["paper", "reclaim"],
+    thesis: "Hypothetical reclaim of the prior range. No real capital.",
+    createdAt: "2026-10-20T09:30:00.000Z",
+    updatedAt: "2026-11-18T15:00:00.000Z",
+    holdDays: 29,
+    updateCount: 0,
+    imageCount: 0,
+    images: [],
+    isHypothetical: true,
+    updates: [],
+  }),
+  sampleTrade({
+    id: "sample-meta-paper",
+    ticker: "META",
+    title: "Paper fade",
+    direction: "short",
+    status: "closed",
+    timeframe: "1W",
+    openedAt: "2026-11-12",
+    closedAt: "2026-11-26",
+    positionSizeGbp: 1000,
+    entryPrice: 580,
+    stopLoss: 604,
+    targetPrice: 540,
+    exitPrice: 598,
+    currency: "USD",
+    pnlGbp: -31.03,
+    pnlPct: -3.1,
+    pnlOverridden: false,
+    tags: ["paper", "fade"],
+    thesis: "Paper short of a failed weekly push. Stopped without a real position.",
+    createdAt: "2026-11-12T13:00:00.000Z",
+    updatedAt: "2026-11-26T15:40:00.000Z",
+    holdDays: 14,
+    updateCount: 0,
+    imageCount: 0,
+    images: [],
+    isHypothetical: true,
+    updates: [],
+  }),
+  sampleTrade({
+    id: "sample-pltr-paper",
+    ticker: "PLTR",
+    title: "Paper continuation watch",
+    direction: "long",
+    status: "open",
+    timeframe: "Monthly",
+    openedAt: "2026-12-15",
+    closedAt: null,
+    positionSizeGbp: 800,
+    entryPrice: 72,
+    stopLoss: 64,
+    targetPrice: 88,
+    exitPrice: null,
+    currency: "USD",
+    pnlGbp: 44.4,
+    pnlPct: 5.55,
+    pnlOverridden: true,
+    tags: ["paper", "ai"],
+    thesis: "Tracking a monthly continuation with fake size. No real entry yet.",
+    createdAt: "2026-12-15T08:00:00.000Z",
+    updatedAt: "2026-12-15T08:00:00.000Z",
+    holdDays: 16,
+    updateCount: 0,
+    imageCount: 0,
+    images: [],
+    isHypothetical: true,
+    updates: [],
+  }),
 ];
 
 export const SAMPLE_TRADE_LIST: TradeListItem[] = SAMPLE_TRADES.map(listItem);

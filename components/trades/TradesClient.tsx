@@ -4,15 +4,23 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, TrendingUp } from "lucide-react"
 import { formatGbp } from "@/lib/spending/money"
+import { resolveHypotheticalOutcome } from "@/lib/trades/hypothetical"
+import { computeTradeStats } from "@/lib/trades/stats"
 import { TradeCard } from "./TradeCard"
 import { TradeForm, draftToPayload, type TradeDraft } from "./TradeForm"
-import type { TradeFilter, TradeListItem, TradeStats } from "./types"
+import type { TradeFilter, TradeKindFilter, TradeListItem, TradeStats } from "./types"
 
 const FILTERS: Array<{ value: TradeFilter; label: string }> = [
   { value: "all", label: "All" },
   { value: "open", label: "Open" },
   { value: "closed", label: "Closed" },
   { value: "watching", label: "Watching" },
+]
+
+const KIND_FILTERS: Array<{ value: TradeKindFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "real", label: "Real" },
+  { value: "hypothetical", label: "Hypothetical" },
 ]
 
 export function TradesClient({
@@ -34,6 +42,7 @@ export function TradesClient({
     previewTrades ? statsFrom(previewTrades) : (initialStats ?? statsFrom(initialTrades))
   )
   const [filter, setFilter] = useState<TradeFilter>("all")
+  const [kindFilter, setKindFilter] = useState<TradeKindFilter>("all")
   const [query, setQuery] = useState("")
   const [formOpen, setFormOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,10 +52,12 @@ export function TradesClient({
     const q = query.trim().toLowerCase()
     return trades.filter((trade) => {
       if (filter !== "all" && trade.status !== filter) return false
+      if (kindFilter === "real" && trade.isHypothetical) return false
+      if (kindFilter === "hypothetical" && !trade.isHypothetical) return false
       if (!q) return true
       return [trade.ticker, trade.title ?? "", ...trade.tags].join(" ").toLowerCase().includes(q)
     })
-  }, [trades, filter, query])
+  }, [trades, filter, kindFilter, query])
 
   async function loadTrades() {
     if (preview) return
@@ -94,6 +105,15 @@ export function TradesClient({
         exitPrice: payload.exitPrice,
         pnlGbp: payload.pnlGbp,
         pnlPct: payload.pnlPct,
+        isHypothetical: payload.isHypothetical,
+        hypotheticalOutcome: payload.hypotheticalOutcome,
+        resolvedHypotheticalOutcome: resolveHypotheticalOutcome({
+          isHypothetical: payload.isHypothetical,
+          status: payload.status,
+          hypotheticalOutcome: payload.hypotheticalOutcome,
+          pnlGbp: payload.pnlGbp,
+          pnlPct: payload.pnlPct,
+        }),
       }
       setTrades((current) => {
         const list = [next, ...current]
@@ -142,14 +162,41 @@ export function TradesClient({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open Trades" value={String(stats.openCount)} />
-        <Stat label="Closed Trades" value={String(stats.closedCount)} />
+        <Stat
+          label="Open Trades"
+          value={String(stats.openCount)}
+          hint={realCountHint("open", stats.hypotheticalOpenCount)}
+        />
+        <Stat
+          label="Closed Trades"
+          value={String(stats.closedCount)}
+          hint={realCountHint("closed", stats.hypotheticalClosedCount)}
+        />
         <Stat
           label="Realised P&L"
           value={formatGbp(stats.realisedPnlGbp)}
+          hint="Real trades only"
           tone={stats.realisedPnlGbp > 0 ? "positive" : stats.realisedPnlGbp < 0 ? "negative" : undefined}
         />
-        <Stat label="Win Rate" value={stats.winRate == null ? "—" : `${stats.winRate}%`} />
+        <Stat
+          label="Win Rate"
+          value={stats.winRate == null ? "—" : `${stats.winRate}%`}
+          hint="Real trades only"
+        />
+      </div>
+
+      <div className="rounded-2xl border border-border bg-bg-card px-4 py-3">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Hypothetical Record</p>
+        <p className="mt-1 font-display text-xl font-medium text-text">
+          {stats.hypotheticalSuccessful} successful · {stats.hypotheticalUnsuccessful} unsuccessful
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          {stats.hypotheticalSuccessful}W – {stats.hypotheticalUnsuccessful}L
+          {stats.hypotheticalOpenCount > 0
+            ? ` · ${stats.hypotheticalOpenCount} open`
+            : " · none open"}
+          {stats.hypotheticalWatchingCount > 0 ? ` · ${stats.hypotheticalWatchingCount} watching` : ""}
+        </p>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -161,6 +208,20 @@ export function TradesClient({
               onClick={() => setFilter(item.value)}
               className={`rounded-lg px-2 py-2 text-sm transition-colors ${
                 filter === item.value ? "bg-bg-card text-text shadow-sm" : "text-muted hover:text-text"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 rounded-xl bg-bg-hover p-1">
+          {KIND_FILTERS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setKindFilter(item.value)}
+              className={`rounded-lg px-2 py-2 text-sm transition-colors ${
+                kindFilter === item.value ? "bg-bg-card text-text shadow-sm" : "text-muted hover:text-text"
               }`}
             >
               {item.label}
@@ -236,10 +297,12 @@ export function TradesClient({
 function Stat({
   label,
   value,
+  hint,
   tone,
 }: {
   label: string
   value: string
+  hint?: string
   tone?: "positive" | "negative"
 }) {
   return (
@@ -252,19 +315,16 @@ function Stat({
       >
         {value}
       </p>
+      {hint && <p className="mt-1 text-[11px] text-muted">{hint}</p>}
     </div>
   )
 }
 
+function realCountHint(kind: "open" | "closed", hypotheticalCount: number): string {
+  if (hypotheticalCount <= 0) return "Real trades"
+  return `Real trades · ${hypotheticalCount} hypothetical ${kind}`
+}
+
 function statsFrom(trades: TradeListItem[]): TradeStats {
-  const closed = trades.filter((trade) => trade.status === "closed")
-  const withPnl = closed.filter((trade) => trade.pnlGbp != null)
-  const wins = withPnl.filter((trade) => (trade.pnlGbp ?? 0) > 0)
-  return {
-    openCount: trades.filter((trade) => trade.status === "open").length,
-    closedCount: closed.length,
-    watchingCount: trades.filter((trade) => trade.status === "watching").length,
-    realisedPnlGbp: closed.reduce((sum, trade) => sum + (trade.pnlGbp ?? 0), 0),
-    winRate: withPnl.length === 0 ? null : Math.round((wins.length / withPnl.length) * 1000) / 10,
-  }
+  return computeTradeStats(trades)
 }

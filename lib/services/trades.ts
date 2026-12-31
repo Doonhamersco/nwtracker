@@ -7,12 +7,18 @@ import {
   tradeImages,
   tradeUpdates,
   trades,
+  type HypotheticalOutcome,
   type TradeDirection,
   type TradeStatus,
   type TradeUpdateType,
 } from "@/db/schema";
 import { holdDurationDays } from "@/lib/trades/duration";
+import {
+  parseHypotheticalOutcome,
+  resolveHypotheticalOutcome,
+} from "@/lib/trades/hypothetical";
 import { resolveTradePnl } from "@/lib/trades/pnl";
+import { computeTradeStats, type TradeStats } from "@/lib/trades/stats";
 import { parseTags, serializeTags, uniqueTags } from "@/lib/trades/tags";
 import { activeDataDir } from "@/lib/users/context";
 import type {
@@ -72,6 +78,9 @@ export interface Trade {
   pnlOverridden: boolean;
   tags: string[];
   thesis: string | null;
+  isHypothetical: boolean;
+  hypotheticalOutcome: HypotheticalOutcome | null;
+  resolvedHypotheticalOutcome: HypotheticalOutcome | null;
   createdAt: string;
   updatedAt: string;
   holdDays: number | null;
@@ -85,17 +94,12 @@ export interface TradeListItem extends Omit<Trade, "updates" | "images"> {
   images: TradeImage[];
 }
 
-export interface TradeStats {
-  openCount: number;
-  closedCount: number;
-  watchingCount: number;
-  realisedPnlGbp: number;
-  winRate: number | null;
-}
+export type { TradeStats };
 
 export interface TradeListQuery {
   status?: string | null;
   q?: string | null;
+  kind?: string | null;
 }
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -116,12 +120,15 @@ export function listTrades(query: TradeListQuery = {}): TradeListItem[] {
     .all();
 
   const status = parseStatusFilter(query.status);
+  const kind = parseKindFilter(query.kind);
   const q = query.q?.trim().toLowerCase() ?? "";
 
   return rows
     .map((row) => toTradeListItem(row))
     .filter((trade) => {
       if (status && trade.status !== status) return false;
+      if (kind === "real" && trade.isHypothetical) return false;
+      if (kind === "hypothetical" && !trade.isHypothetical) return false;
       if (!q) return true;
       const haystack = [trade.ticker, trade.title ?? "", ...trade.tags]
         .join(" ")
@@ -140,18 +147,15 @@ export function listTradeTags(): string[] {
 
 export function tradeStats(): TradeStats {
   const all = db.select().from(trades).all();
-  const closed = all.filter((trade) => trade.status === "closed");
-  const withPnl = closed.filter((trade) => trade.pnlGbp != null);
-  const wins = withPnl.filter((trade) => (trade.pnlGbp ?? 0) > 0);
-  const realisedPnlGbp = closed.reduce((sum, trade) => sum + (trade.pnlGbp ?? 0), 0);
-
-  return {
-    openCount: all.filter((trade) => trade.status === "open").length,
-    closedCount: closed.length,
-    watchingCount: all.filter((trade) => trade.status === "watching").length,
-    realisedPnlGbp: Math.round(realisedPnlGbp * 100) / 100,
-    winRate: withPnl.length === 0 ? null : Math.round((wins.length / withPnl.length) * 1000) / 10,
-  };
+  return computeTradeStats(
+    all.map((trade) => ({
+      status: trade.status,
+      isHypothetical: Boolean(trade.isHypothetical),
+      pnlGbp: trade.pnlGbp ?? null,
+      pnlPct: trade.pnlPct ?? null,
+      hypotheticalOutcome: parseHypotheticalOutcome(trade.hypotheticalOutcome),
+    }))
+  );
 }
 
 export function getTradeById(id: string): Trade | null {
@@ -195,6 +199,11 @@ export function createTrade(input: CreateTradeInput): Trade {
       pnlOverridden: pnl.pnlOverridden,
       tags: serializeTags(input.tags),
       thesis: blankToNull(input.thesis),
+      isHypothetical: Boolean(input.isHypothetical),
+      hypotheticalOutcome: storedHypotheticalOutcome(
+        Boolean(input.isHypothetical),
+        input.hypotheticalOutcome
+      ),
     })
     .run();
 
@@ -227,6 +236,15 @@ export function updateTrade(id: string, input: UpdateTradeInput): Trade {
     closedAt = existing.closedAt;
   }
 
+  const isHypothetical =
+    input.isHypothetical !== undefined ? Boolean(input.isHypothetical) : Boolean(existing.isHypothetical);
+  const hypotheticalOutcome = storedHypotheticalOutcome(
+    isHypothetical,
+    input.hypotheticalOutcome !== undefined
+      ? input.hypotheticalOutcome
+      : parseHypotheticalOutcome(existing.hypotheticalOutcome)
+  );
+
   db.update(trades)
     .set({
       ...(input.ticker !== undefined && { ticker: input.ticker.trim().toUpperCase() }),
@@ -247,6 +265,8 @@ export function updateTrade(id: string, input: UpdateTradeInput): Trade {
       pnlOverridden: pnl.pnlOverridden,
       ...(input.tags !== undefined && { tags: serializeTags(input.tags) }),
       ...(input.thesis !== undefined && { thesis: blankToNull(input.thesis) }),
+      isHypothetical,
+      hypotheticalOutcome,
       updatedAt: new Date().toISOString(),
     })
     .where(eq(trades.id, id))
@@ -417,6 +437,15 @@ function toTradeBase(row: TradeRow, images: TradeImage[], updateCount: number) {
     pnlOverridden: Boolean(row.pnlOverridden),
     tags: parseTags(row.tags),
     thesis: blankToNull(row.thesis),
+    isHypothetical: Boolean(row.isHypothetical),
+    hypotheticalOutcome: parseHypotheticalOutcome(row.hypotheticalOutcome),
+    resolvedHypotheticalOutcome: resolveHypotheticalOutcome({
+      isHypothetical: Boolean(row.isHypothetical),
+      status: row.status,
+      hypotheticalOutcome: row.hypotheticalOutcome,
+      pnlGbp: row.pnlGbp ?? null,
+      pnlPct: row.pnlPct ?? null,
+    }),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     holdDays: holdDurationDays(row.openedAt, row.status === "closed" ? row.closedAt : null),
@@ -539,6 +568,19 @@ function removeImageFile(row: TradeImageRow): void {
 function parseStatusFilter(value: string | null | undefined): TradeStatus | null {
   if (value === "open" || value === "closed" || value === "watching") return value;
   return null;
+}
+
+function parseKindFilter(value: string | null | undefined): "real" | "hypothetical" | null {
+  if (value === "real" || value === "hypothetical") return value;
+  return null;
+}
+
+function storedHypotheticalOutcome(
+  isHypothetical: boolean,
+  outcome: HypotheticalOutcome | null | undefined
+): HypotheticalOutcome | null {
+  if (!isHypothetical) return null;
+  return parseHypotheticalOutcome(outcome ?? null);
 }
 
 function isAcceptedImage(mimeType: string, displayName: string): boolean {

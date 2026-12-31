@@ -7,6 +7,8 @@ import { resetAllTables } from "./helpers/test-db";
 import { tradeImages, tradeUpdates, trades } from "@/db/schema";
 import { calculateTradePnl, resolveTradePnl } from "@/lib/trades/pnl";
 import { holdDurationDays } from "@/lib/trades/duration";
+import { resolveHypotheticalOutcome } from "@/lib/trades/hypothetical";
+import { computeTradeStats } from "@/lib/trades/stats";
 
 vi.mock("@/db/client", async () => {
   const { createTestDb } = await import("./helpers/test-db");
@@ -126,6 +128,8 @@ describe("trade CRUD", () => {
     expect(created.pnlGbp).toBe(200);
     expect(created.pnlPct).toBe(10);
     expect(created.pnlOverridden).toBe(false);
+    expect(created.isHypothetical).toBe(false);
+    expect(created.hypotheticalOutcome).toBeNull();
 
     const listed = listTrades({ q: "swing" });
     expect(listed).toHaveLength(1);
@@ -172,6 +176,182 @@ describe("trade CRUD", () => {
     expect(listTrades({ status: "watching" }).map((trade) => trade.ticker)).toEqual(["NVDA"]);
     expect(listTrades({ q: "reclaim" }).map((trade) => trade.ticker)).toEqual(["BTC"]);
     expect(tradeStats()).toMatchObject({ openCount: 1, closedCount: 1, watchingCount: 1 });
+  });
+});
+
+describe("hypothetical trades", () => {
+  it("keeps paper P&L out of realised stats and records the hypothetical outcome", () => {
+    sampleTrade({
+      ticker: "BTC",
+      status: "closed",
+      openedAt: "2026-10-14",
+      closedAt: "2026-11-21",
+      pnlGbp: 200,
+      pnlPct: 10,
+      pnlOverridden: true,
+    });
+    sampleTrade({
+      ticker: "TSLA",
+      status: "closed",
+      direction: "short",
+      openedAt: "2026-11-03",
+      closedAt: "2026-11-24",
+      entryPrice: 40,
+      exitPrice: 44,
+      positionSizeGbp: 2000,
+    });
+
+    const paperWin = sampleTrade({
+      ticker: "AMD",
+      status: "closed",
+      openedAt: "2026-11-10",
+      closedAt: "2026-12-02",
+      isHypothetical: true,
+      pnlGbp: 169.01,
+      pnlPct: 11.27,
+      pnlOverridden: true,
+    });
+    const paperLoss = sampleTrade({
+      ticker: "META",
+      status: "closed",
+      direction: "short",
+      openedAt: "2026-11-12",
+      closedAt: "2026-11-26",
+      isHypothetical: true,
+      pnlGbp: -31.03,
+      pnlPct: -3.1,
+      pnlOverridden: true,
+    });
+    const paperExplicit = sampleTrade({
+      ticker: "COIN",
+      status: "closed",
+      openedAt: "2026-12-01",
+      closedAt: "2026-12-10",
+      isHypothetical: true,
+      hypotheticalOutcome: "successful",
+      entryPrice: null,
+      exitPrice: null,
+      positionSizeGbp: null,
+    });
+    sampleTrade({
+      ticker: "PLTR",
+      status: "open",
+      isHypothetical: true,
+      pnlGbp: 44.4,
+      pnlPct: 5.55,
+      pnlOverridden: true,
+    });
+
+    expect(paperWin.resolvedHypotheticalOutcome).toBe("successful");
+    expect(paperLoss.resolvedHypotheticalOutcome).toBe("unsuccessful");
+    expect(paperExplicit.pnlGbp).toBeNull();
+    expect(paperExplicit.resolvedHypotheticalOutcome).toBe("successful");
+
+    const stats = tradeStats();
+    expect(stats.realisedPnlGbp).toBe(0);
+    expect(stats.winRate).toBe(50);
+    expect(stats.closedCount).toBe(2);
+    expect(stats.openCount).toBe(0);
+    expect(stats.hypotheticalSuccessful).toBe(2);
+    expect(stats.hypotheticalUnsuccessful).toBe(1);
+    expect(stats.hypotheticalOpenCount).toBe(1);
+    expect(stats.hypotheticalClosedCount).toBe(3);
+
+    expect(listTrades({ kind: "real" }).map((trade) => trade.ticker).sort()).toEqual(["BTC", "TSLA"]);
+    expect(listTrades({ kind: "hypothetical" }).map((trade) => trade.ticker).sort()).toEqual([
+      "AMD",
+      "COIN",
+      "META",
+      "PLTR",
+    ]);
+  });
+
+  it("lets an explicit outcome override paper P&L, including a close with no £ figure", () => {
+    const trade = sampleTrade({
+      ticker: "NFLX",
+      status: "open",
+      isHypothetical: true,
+      entryPrice: null,
+      exitPrice: null,
+      positionSizeGbp: null,
+    });
+
+    const closed = updateTrade(trade.id, {
+      status: "closed",
+      closedAt: "2026-12-20",
+      hypotheticalOutcome: "unsuccessful",
+    });
+    expect(closed.pnlGbp).toBeNull();
+    expect(closed.hypotheticalOutcome).toBe("unsuccessful");
+    expect(closed.resolvedHypotheticalOutcome).toBe("unsuccessful");
+    expect(tradeStats().hypotheticalUnsuccessful).toBe(1);
+    expect(tradeStats().hypotheticalSuccessful).toBe(0);
+    expect(tradeStats().realisedPnlGbp).toBe(0);
+    expect(tradeStats().winRate).toBeNull();
+
+    const flipped = updateTrade(trade.id, { hypotheticalOutcome: "successful" });
+    expect(flipped.resolvedHypotheticalOutcome).toBe("successful");
+    expect(tradeStats().hypotheticalSuccessful).toBe(1);
+    expect(tradeStats().hypotheticalUnsuccessful).toBe(0);
+  });
+
+  it("infers success from paper P&L percent when no pound figure is stored", () => {
+    expect(
+      resolveHypotheticalOutcome({
+        isHypothetical: true,
+        status: "closed",
+        hypotheticalOutcome: null,
+        pnlGbp: null,
+        pnlPct: 4.2,
+      })
+    ).toBe("successful");
+    expect(
+      resolveHypotheticalOutcome({
+        isHypothetical: true,
+        status: "closed",
+        hypotheticalOutcome: null,
+        pnlGbp: null,
+        pnlPct: -1.5,
+      })
+    ).toBe("unsuccessful");
+    expect(
+      computeTradeStats([
+        {
+          status: "closed",
+          isHypothetical: true,
+          pnlGbp: null,
+          pnlPct: 4.2,
+          hypotheticalOutcome: null,
+        },
+      ])
+    ).toMatchObject({
+      realisedPnlGbp: 0,
+      winRate: null,
+      hypotheticalSuccessful: 1,
+      hypotheticalUnsuccessful: 0,
+    });
+  });
+
+  it("keeps journal updates and charts working on a hypothetical trade", () => {
+    const trade = sampleTrade({ ticker: "SHOP", isHypothetical: true });
+    const update = createTradeUpdate(trade.id, {
+      type: "thesis_update",
+      occurredAt: "2026-12-19T20:05:00.000Z",
+      content: "Paper thesis still intact.",
+    });
+    const image = saveTradeImage({
+      tradeId: trade.id,
+      updateId: update.id,
+      displayName: "paper-chart.png",
+      mimeType: "image/png",
+      data: Buffer.from("paper-png"),
+    });
+
+    const loaded = getTradeById(trade.id);
+    expect(loaded?.isHypothetical).toBe(true);
+    expect(loaded?.thesis).toBe("Weekly higher low held.");
+    expect(loaded?.updates).toHaveLength(1);
+    expect(loaded?.updates[0]?.images[0]?.id).toBe(image.id);
   });
 });
 
@@ -286,6 +466,59 @@ describe("trade routes", () => {
     const body = (await listed.json()) as { trades: Array<{ ticker: string }>; stats: { openCount: number } };
     expect(body.trades).toHaveLength(1);
     expect(body.stats.openCount).toBe(1);
+
+    const paper = await POST(
+      new NextRequest("http://localhost/api/trades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticker: "AMD",
+          openedAt: "2026-11-10",
+          status: "closed",
+          closedAt: "2026-12-02",
+          isHypothetical: true,
+          pnlGbp: 120,
+          pnlPct: 8,
+          pnlOverridden: true,
+        }),
+      })
+    );
+    expect(paper.status).toBe(201);
+    const paperTrade = (await paper.json()) as {
+      id: string;
+      isHypothetical: boolean;
+      resolvedHypotheticalOutcome: string | null;
+    };
+    expect(paperTrade.isHypothetical).toBe(true);
+    expect(paperTrade.resolvedHypotheticalOutcome).toBe("successful");
+
+    const paperListed = await GET(new NextRequest("http://localhost/api/trades?kind=hypothetical"));
+    const paperBody = (await paperListed.json()) as {
+      trades: Array<{ ticker: string }>;
+      stats: { realisedPnlGbp: number; hypotheticalSuccessful: number; winRate: number | null };
+    };
+    expect(paperBody.trades.map((item) => item.ticker)).toEqual(["AMD"]);
+    expect(paperBody.stats.realisedPnlGbp).toBe(0);
+    expect(paperBody.stats.hypotheticalSuccessful).toBe(1);
+    expect(paperBody.stats.winRate).toBeNull();
+
+    const paperPatched = await PATCH(
+      new NextRequest("http://localhost/api/trades/" + paperTrade.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hypotheticalOutcome: "unsuccessful" }),
+      }),
+      { params: Promise.resolve({ id: paperTrade.id }) }
+    );
+    expect(paperPatched.status).toBe(200);
+    expect(
+      ((await paperPatched.json()) as { resolvedHypotheticalOutcome: string }).resolvedHypotheticalOutcome
+    ).toBe("unsuccessful");
+
+    const removedPaper = await DELETE(new NextRequest("http://localhost/api/trades/" + paperTrade.id), {
+      params: Promise.resolve({ id: paperTrade.id }),
+    });
+    expect(removedPaper.status).toBe(204);
 
     const patched = await PATCH(
       new NextRequest("http://localhost/api/trades/" + trade.id, {

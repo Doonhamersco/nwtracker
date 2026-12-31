@@ -44,6 +44,8 @@ export interface TradeDraft {
   pnlOverridden: boolean
   tags: string
   thesis: string
+  isHypothetical: boolean
+  hypotheticalOutcome: "" | "successful" | "unsuccessful"
 }
 
 export function emptyTradeDraft(): TradeDraft {
@@ -66,6 +68,8 @@ export function emptyTradeDraft(): TradeDraft {
     pnlOverridden: false,
     tags: "",
     thesis: "",
+    isHypothetical: false,
+    hypotheticalOutcome: "",
   }
 }
 
@@ -89,6 +93,8 @@ export function draftFromTrade(trade: Trade): TradeDraft {
     pnlOverridden: trade.pnlOverridden,
     tags: trade.tags.join(", "),
     thesis: trade.thesis ?? "",
+    isHypothetical: trade.isHypothetical,
+    hypotheticalOutcome: trade.hypotheticalOutcome ?? "",
   }
 }
 
@@ -115,6 +121,9 @@ export function draftToPayload(draft: TradeDraft) {
       .map((tag) => tag.trim())
       .filter(Boolean),
     thesis: draft.thesis.trim() || null,
+    isHypothetical: draft.isHypothetical,
+    hypotheticalOutcome:
+      draft.isHypothetical && draft.hypotheticalOutcome ? draft.hypotheticalOutcome : null,
   }
 }
 
@@ -280,6 +289,26 @@ export function TradeForm({
               </Field>
             </div>
 
+            <label className="flex items-start gap-3 rounded-xl border border-border bg-bg-base px-3 py-3">
+              <input
+                type="checkbox"
+                checked={draft.isHypothetical}
+                onChange={(event) =>
+                  patch({
+                    isHypothetical: event.target.checked,
+                    hypotheticalOutcome: event.target.checked ? draft.hypotheticalOutcome : "",
+                  })
+                }
+                className="mt-0.5"
+              />
+              <span>
+                <span className="block text-sm font-medium text-text">Hypothetical (paper trade)</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Track the setup with fake money. Paper P&amp;L stays out of realised results.
+                </span>
+              </span>
+            </label>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Direction">
                 <select
@@ -388,9 +417,33 @@ export function TradeForm({
               </Field>
             </div>
 
+            {draft.isHypothetical && draft.status === "closed" && (
+              <Field label="Hypothetical outcome">
+                <select
+                  value={draft.hypotheticalOutcome}
+                  onChange={(event) =>
+                    patch({
+                      hypotheticalOutcome: event.target.value as TradeDraft["hypotheticalOutcome"],
+                    })
+                  }
+                  className={inputClass}
+                >
+                  <option value="">From paper P&amp;L</option>
+                  <option value="successful">Successful</option>
+                  <option value="unsuccessful">Unsuccessful</option>
+                </select>
+                <p className="mt-1.5 text-xs text-muted">
+                  Leave this on paper P&amp;L to count a gain as successful and a loss as unsuccessful.
+                  Pick an outcome when the trade closes without a £ figure.
+                </p>
+              </Field>
+            )}
+
             <div className="rounded-xl border border-border bg-bg-base p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted">P&amp;L</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                  {draft.isHypothetical ? "Paper P&L" : "P&L"}
+                </p>
                 <label className="flex items-center gap-2 text-xs text-muted">
                   <input
                     type="checkbox"
@@ -401,7 +454,7 @@ export function TradeForm({
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="P&L (£)">
+                <Field label={draft.isHypothetical ? "Paper P&L (£)" : "P&L (£)"}>
                   <input
                     inputMode="decimal"
                     value={pnlGbpValue}
@@ -409,7 +462,7 @@ export function TradeForm({
                     className={inputClass}
                   />
                 </Field>
-                <Field label="P&L (%)">
+                <Field label={draft.isHypothetical ? "Paper P&L (%)" : "P&L (%)"}>
                   <input
                     inputMode="decimal"
                     value={pnlPctValue}
@@ -421,7 +474,9 @@ export function TradeForm({
               <p className="mt-2 text-xs text-muted">
                 {calculated && !draft.pnlOverridden
                   ? "Calculated from entry, exit, size, and direction."
-                  : "Enter exact realised or unrealised P&L whenever you want to override the calculation."}
+                  : draft.isHypothetical
+                    ? "Enter paper P&L whenever you want to override the calculation. This never counts toward realised P&L."
+                    : "Enter exact realised or unrealised P&L whenever you want to override the calculation."}
               </p>
             </div>
 
