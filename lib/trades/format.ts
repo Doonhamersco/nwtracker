@@ -41,6 +41,14 @@ export function statusLabel(status: TradeStatus): string {
   return "Open";
 }
 
+export function hypotheticalOutcomeLabel(
+  outcome: "successful" | "unsuccessful" | null | undefined
+): string | null {
+  if (outcome === "successful") return "Successful";
+  if (outcome === "unsuccessful") return "Unsuccessful";
+  return null;
+}
+
 export function formatLevel(value: number | null, currency: string): string {
   if (value == null) return "—";
   return `${trimNumber(value)} ${currency}`;

@@ -15,6 +15,9 @@ export const tradeUpdateTypeEnum = [
 ] as const;
 export type TradeUpdateType = (typeof tradeUpdateTypeEnum)[number];
 
+export const hypotheticalOutcomeEnum = ["successful", "unsuccessful"] as const;
+export type HypotheticalOutcome = (typeof hypotheticalOutcomeEnum)[number];
+
 export const trades = sqliteTable(
   "trades",
   {
@@ -37,6 +40,8 @@ export const trades = sqliteTable(
     pnlOverridden: integer("pnl_overridden", { mode: "boolean" }).notNull().default(false),
     tags: text("tags").notNull().default("[]"),
     thesis: text("thesis"),
+    isHypothetical: integer("is_hypothetical", { mode: "boolean" }).notNull().default(false),
+    hypotheticalOutcome: text("hypothetical_outcome", { enum: hypotheticalOutcomeEnum }),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(datetime('now'))`),
@@ -48,6 +53,7 @@ export const trades = sqliteTable(
     index("trades_status_idx").on(t.status),
     index("trades_ticker_idx").on(t.ticker),
     index("trades_opened_at_idx").on(t.openedAt),
+    index("trades_is_hypothetical_idx").on(t.isHypothetical),
   ]
 );
 

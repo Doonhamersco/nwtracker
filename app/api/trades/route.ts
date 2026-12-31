@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
       trades: listTrades({
         status: params.get("status"),
         q: params.get("q"),
+        kind: params.get("kind"),
       }),
       tags: listTradeTags(),
       stats: tradeStats(),

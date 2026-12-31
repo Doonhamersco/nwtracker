@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  hypotheticalOutcomeEnum,
   tradeDirectionEnum,
   tradeStatusEnum,
   tradeUpdateTypeEnum,
@@ -45,6 +46,8 @@ const tradeFields = {
   pnlOverridden: z.boolean().optional(),
   tags: tags.optional(),
   thesis: z.string().trim().max(8000).nullable().optional(),
+  isHypothetical: z.boolean().optional(),
+  hypotheticalOutcome: z.enum(hypotheticalOutcomeEnum).nullable().optional(),
 };
 
 export const createTradeSchema = z.object(tradeFields);
@@ -69,6 +72,8 @@ export const updateTradeSchema = z
     pnlOverridden: tradeFields.pnlOverridden,
     tags: tradeFields.tags,
     thesis: tradeFields.thesis,
+    isHypothetical: tradeFields.isHypothetical,
+    hypotheticalOutcome: tradeFields.hypotheticalOutcome,
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     message: "No changes",
