@@ -455,9 +455,9 @@ export default function PlanClient({
                 type="monotone"
                 dataKey="isa"
                 name="ISA"
-                stroke="#d4b978"
+                stroke="#b45309"
                 strokeWidth={2}
-                dot={{ r: 3, fill: "#d4b978", strokeWidth: 0 }}
+                dot={{ r: 3, fill: "#b45309", strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               >
                 <LabelList
@@ -465,16 +465,16 @@ export default function PlanClient({
                   position="top"
                   offset={6}
                   formatter={(value) => compactGbp(typeof value === "number" ? value : Number(value))}
-                  style={{ fill: "#d4b978", fontSize: 9, fontFamily: "ui-monospace, monospace" }}
+                  style={{ fill: "#b45309", fontSize: 9, fontFamily: "ui-monospace, monospace" }}
                 />
               </Line>
               <Line
                 type="monotone"
                 dataKey="sipp"
                 name="SIPP"
-                stroke="#8a9bb0"
+                stroke="#475569"
                 strokeWidth={2}
-                dot={{ r: 3, fill: "#8a9bb0", strokeWidth: 0 }}
+                dot={{ r: 3, fill: "#475569", strokeWidth: 0 }}
                 activeDot={{ r: 5 }}
               >
                 <LabelList
@@ -482,11 +482,11 @@ export default function PlanClient({
                   position="bottom"
                   offset={6}
                   formatter={(value) => compactGbp(typeof value === "number" ? value : Number(value))}
-                  style={{ fill: "#8a9bb0", fontSize: 9, fontFamily: "ui-monospace, monospace" }}
+                  style={{ fill: "#475569", fontSize: 9, fontFamily: "ui-monospace, monospace" }}
                 />
               </Line>
-              <Scatter data={actualDots} dataKey="actualIsa" name="ISA actual" fill="#d4b978" />
-              <Scatter data={sippDots} dataKey="actualSipp" name="SIPP actual" fill="#8a9bb0" />
+              <Scatter data={actualDots} dataKey="actualIsa" name="ISA actual" fill="#b45309" />
+              <Scatter data={sippDots} dataKey="actualSipp" name="SIPP actual" fill="#475569" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
