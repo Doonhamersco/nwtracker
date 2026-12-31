@@ -344,9 +344,19 @@ export function DashboardClient({
             <h2 className="font-display text-xl font-medium text-text">Accounts</h2>
             <span className="text-xs text-muted">Top 5</span>
           </div>
-          <Link href="/assets" className="text-sm text-accent hover:text-accent-hover">
-            View all →
-          </Link>
+          <div className="flex items-center gap-3">
+            {latestCommittedId && (
+              <Link
+                href={`/snapshots/${latestCommittedId}`}
+                className="text-sm text-accent hover:text-accent-hover"
+              >
+                Edit snapshot
+              </Link>
+            )}
+            <Link href="/assets" className="text-sm text-accent hover:text-accent-hover">
+              View all →
+            </Link>
+          </div>
         </div>
         <AssetsTable
           valuations={visibleLatestValuations}

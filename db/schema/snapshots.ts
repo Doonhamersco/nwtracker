@@ -9,7 +9,7 @@ export const snapshots = sqliteTable("snapshots", {
   notes: text("notes"),
   // true = user submitted without completing all accounts
   isPartial: integer("is_partial", { mode: "boolean" }).notNull().default(false),
-  // Materialised for chart performance — computed at commit, never updated
+  // Materialised for chart performance — computed at commit and when a snapshot is edited
   netWorthGbp: real("net_worth_gbp"),
   // Portion of net_worth_gbp that came from physical assets at commit time.
   // Null on snapshots taken before physical assets existed.

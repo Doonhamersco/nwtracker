@@ -21,4 +21,25 @@ export const commitCheckinSchema = z.object({
   takenAt: z.string().datetime().optional(),
 });
 
+export const updateSnapshotValuationSchema = z
+  .object({
+    accountId: z.string().uuid(),
+    valueNative: z.number().finite().optional(),
+    netDepositGbp: z.number().finite().nullable().optional(),
+  })
+  .refine(
+    (value) => value.valueNative !== undefined || value.netDepositGbp !== undefined,
+    { message: "Each valuation update needs valueNative or netDepositGbp" }
+  );
+
+export const updateSnapshotSchema = z
+  .object({
+    notes: z.string().max(1000).nullable().optional(),
+    valuations: z.array(updateSnapshotValuationSchema).min(1).optional(),
+  })
+  .refine((value) => value.notes !== undefined || (value.valuations?.length ?? 0) > 0, {
+    message: "Provide notes or at least one valuation to update",
+  });
+
 export type CommitCheckinPayload = z.infer<typeof commitCheckinSchema>;
+export type UpdateSnapshotPayload = z.infer<typeof updateSnapshotSchema>;

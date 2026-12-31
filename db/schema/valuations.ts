@@ -15,7 +15,7 @@ export const accountValuations = sqliteTable(
       .references(() => accounts.id, { onDelete: "restrict" }),
     // Value in the account's native currency (e.g. BTC amount, USD amount)
     valueNative: real("value_native").notNull(),
-    // Value converted to GBP at the FX rate stored for THIS snapshot — never recomputed
+    // Value converted to GBP at the FX rate stored for THIS snapshot
     valueGbp: real("value_gbp").notNull(),
     // true = pre-filled from prior snapshot, not freshly entered by user
     isCarriedForward: integer("is_carried_forward", { mode: "boolean" })

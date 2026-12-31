@@ -37,6 +37,7 @@ export default async function AssetsPage() {
   })
 
   const lastSnapshotDate = snapshots[0]?.takenAt ?? null
+  const lastSnapshotId = snapshots[0]?.id ?? null
 
   const accountsWithHistory: AccountWithHistory[] = accounts.map((acc) => {
     const current = valuationsBySnapshot[0]?.[acc.id] ?? null
@@ -69,6 +70,7 @@ export default async function AssetsPage() {
     <AssetsClient
       accounts={accountsWithHistory}
       lastSnapshotDate={lastSnapshotDate}
+      lastSnapshotId={lastSnapshotId}
     />
   )
 }
