@@ -14,4 +14,5 @@ export * from "./manual-spending";
 export * from "./career-plan";
 export * from "./physical-assets";
 export * from "./films";
+export * from "./trades";
 

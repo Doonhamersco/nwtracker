@@ -7,6 +7,7 @@ import { closeAllDatabases, db } from "@/db/client";
 import { goals, transactionCategoryRules } from "@/db/schema";
 import { createAccount, listAccounts } from "@/lib/services/accounts";
 import { createFilmLog, listFilmLogs } from "@/lib/services/films";
+import { createTrade, listTrades } from "@/lib/services/trades";
 import { createGoal, listGoals } from "@/lib/services/goals";
 import { getFile, saveFile } from "@/lib/services/files";
 import { readAvatar, saveAvatar } from "@/lib/services/profile";
@@ -103,9 +104,17 @@ describe("per-user data isolation", () => {
         tags: ["cinema 26"],
       })
     );
+    runAsUser(OWNER, () =>
+      createTrade({
+        ticker: "SOXL",
+        openedAt: "2026-12-07",
+        thesis: "Owner-only swing.",
+      })
+    );
 
     expect(runAsUser(DAD, () => listAccounts(true))).toEqual([]);
     expect(runAsUser(DAD, () => listFilmLogs())).toEqual([]);
+    expect(runAsUser(DAD, () => listTrades())).toEqual([]);
     expect(runAsUser(DAD, () => listGoals())).toEqual([]);
     expect(runAsUser(DAD, () => db.select().from(goals).all())).toEqual([]);
     expect(runAsUser(DAD, () => db.select().from(transactionCategoryRules).all())).toEqual([]);
@@ -116,6 +125,7 @@ describe("per-user data isolation", () => {
       "Owner wallet",
     ]);
     expect(runAsUser(OWNER, () => listFilmLogs().map((film) => film.title))).toEqual(["Inception"]);
+    expect(runAsUser(OWNER, () => listTrades().map((trade) => trade.ticker))).toEqual(["SOXL"]);
     expect(
       runAsUser(DAD, () =>
         createFilmLog({ title: "Heat", watchedDate: "2026-11-01", rating: 10 })

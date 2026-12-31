@@ -9,22 +9,34 @@ import {
 } from "@/lib/nav"
 
 describe("sidebar navigation structure", () => {
-  it("keeps Accounts, Plan, and Reports out of the top-level sections", () => {
+  it("keeps Trades, Accounts, Plan, and Reports out of the top-level sections", () => {
     const topLevelHrefs = NAV_SECTIONS.flatMap((section) => section.items.map((item) => item.href))
     const topLevelLabels = NAV_SECTIONS.flatMap((section) => section.items.map((item) => item.label))
 
+    expect(topLevelHrefs).not.toContain("/trades")
     expect(topLevelHrefs).not.toContain("/assets")
     expect(topLevelHrefs).not.toContain("/plan")
     expect(topLevelHrefs).not.toContain("/reports")
+    expect(topLevelLabels).not.toContain("Trades")
     expect(topLevelLabels).not.toContain("Accounts")
     expect(topLevelLabels).not.toContain("Plan")
     expect(topLevelLabels).not.toContain("Reports")
   })
 
-  it("groups Accounts, Plan, and Reports inside the More folder", () => {
+  it("groups Trades, Accounts, Plan, and Reports inside the More folder", () => {
     expect(MORE_NAV_FOLDER.label).toBe("More")
-    expect(MORE_NAV_FOLDER.items.map((item) => item.label)).toEqual(["Accounts", "Plan", "Reports"])
-    expect(MORE_NAV_FOLDER.items.map((item) => item.href)).toEqual(["/assets", "/plan", "/reports"])
+    expect(MORE_NAV_FOLDER.items.map((item) => item.label)).toEqual([
+      "Trades",
+      "Accounts",
+      "Plan",
+      "Reports",
+    ])
+    expect(MORE_NAV_FOLDER.items.map((item) => item.href)).toEqual([
+      "/trades",
+      "/assets",
+      "/plan",
+      "/reports",
+    ])
   })
 
   it("places More at the bottom of the section list", () => {
@@ -48,9 +60,12 @@ describe("sidebar active routes", () => {
     expect(isNavItemActive("/dashboard/extra", "/dashboard")).toBe(false)
     expect(isNavItemActive("/finance/assets", "/finance/assets")).toBe(true)
     expect(isNavItemActive("/assets", "/finance/assets")).toBe(false)
+    expect(isNavItemActive("/trades/abc", "/trades")).toBe(true)
   })
 
-  it("marks the More folder active on Accounts, Plan, and Reports routes", () => {
+  it("marks the More folder active on Trades, Accounts, Plan, and Reports routes", () => {
+    expect(isMoreNavActive("/trades")).toBe(true)
+    expect(isMoreNavActive("/trades/abc")).toBe(true)
     expect(isMoreNavActive("/assets")).toBe(true)
     expect(isMoreNavActive("/plan")).toBe(true)
     expect(isMoreNavActive("/reports")).toBe(true)
