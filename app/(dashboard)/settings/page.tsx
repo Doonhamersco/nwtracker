@@ -9,6 +9,10 @@ import { ProfileForm } from "@/components/settings/ProfileForm"
 import { PersonalSecretForm } from "@/components/settings/PersonalSecretForm"
 import { SubscriptionsFeedCard } from "@/components/subscriptions/SubscriptionsFeedCard"
 import { useRouter, useSearchParams } from "next/navigation"
+import {
+  EDIT_ACCOUNT_CATEGORIES,
+  isAccountCategory,
+} from "@/lib/accounts/categories"
 
 interface AccountRow {
   id: string
@@ -50,11 +54,15 @@ function SettingsPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
+  const addParam = searchParams.get("add")
+  const categoryParam = searchParams.get("category")
   const [accounts, setAccounts] = useState<AccountRow[]>([])
   const [accountsLoading, setAccountsLoading] = useState(true)
   const [mergeError, setMergeError] = useState<string | null>(null)
   const [mergingId, setMergingId] = useState<string | null>(null)
-  const [showAddForm, setShowAddForm] = useState(false)
+  const [showAddForm, setShowAddForm] = useState(addParam === "1")
+  const initialCategory =
+    categoryParam && isAccountCategory(categoryParam) ? categoryParam : undefined
   const [hevyStatus, setHevyStatus] = useState<HevyStatus>("loading")
   const [stravaStatus, setStravaStatus] = useState<StravaStatus>("loading")
   const [activeTab, setActiveTab] = useState<TabId>(isTabId(tabParam) ? tabParam : "profile")
@@ -164,6 +172,15 @@ function SettingsPageInner() {
     await fetchAccounts()
   }
 
+  async function handleCategory(id: string, category: string) {
+    await fetch(`/api/accounts/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category }),
+    })
+    await fetchAccounts()
+  }
+
   function triggerDownload(url: string, filename: string) {
     const a = document.createElement("a")
     a.href = url
@@ -236,6 +253,7 @@ function SettingsPageInner() {
             <Card>
               <h3 className="mb-4 font-medium text-text">New Account</h3>
               <AddAccountForm
+                initialCategory={initialCategory}
                 onSuccess={() => {
                   setShowAddForm(false)
                   void fetchAccounts()
@@ -287,7 +305,23 @@ function SettingsPageInner() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-muted">{acc.type}</td>
-                      <td className="px-4 py-3 text-muted">{acc.category}</td>
+                      <td className="px-4 py-3">
+                        <select
+                          aria-label={`Category for ${acc.name}`}
+                          value={acc.category}
+                          onChange={(e) => void handleCategory(acc.id, e.target.value)}
+                          className="rounded-lg border border-border bg-bg-base px-2 py-1 text-xs text-text"
+                        >
+                          {EDIT_ACCOUNT_CATEGORIES.map((category) => (
+                            <option key={category.value} value={category.value}>
+                              {category.label}
+                            </option>
+                          ))}
+                          {!EDIT_ACCOUNT_CATEGORIES.some((category) => category.value === acc.category) && (
+                            <option value={acc.category}>{acc.category}</option>
+                          )}
+                        </select>
+                      </td>
                       <td className="px-4 py-3">
                         <select
                           value={acc.wrapper ?? "NONE"}

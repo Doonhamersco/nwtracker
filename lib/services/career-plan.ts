@@ -93,6 +93,7 @@ function accountIdsForPots(): { isaIds: Set<string>; sippIds: Set<string> } {
       .filter(
         (a) =>
           a.wrapper === "STOCKS_ISA" ||
+          a.category === "STOCKS_SHARES_ISA" ||
           (a.category === "ISA" && a.wrapper !== "CASH_ISA" && a.wrapper !== "SIPP")
       )
       .map((a) => a.id)

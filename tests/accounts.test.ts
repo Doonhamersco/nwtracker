@@ -147,6 +147,41 @@ describe("updateAccount", () => {
       updateAccount("00000000-0000-0000-0000-000000000000", { name: "Ghost" })
     ).toThrow("not found");
   });
+
+  it("creates Lifetime ISA and Stocks & Shares ISA accounts", () => {
+    const lisa = createAccount({
+      name: "Moneybox LISA",
+      type: "ASSET",
+      category: "LIFETIME_ISA",
+    });
+    const ssIsa = createAccount({
+      name: "Vanguard S&S ISA",
+      type: "ASSET",
+      category: "STOCKS_SHARES_ISA",
+    });
+
+    expect(lisa.category).toBe("LIFETIME_ISA");
+    expect(lisa.wrapper).toBe("NONE");
+    expect(ssIsa.category).toBe("STOCKS_SHARES_ISA");
+    expect(ssIsa.wrapper).toBe("STOCKS_ISA");
+  });
+
+  it("switches a legacy ISA account to Lifetime ISA or Stocks & Shares ISA", () => {
+    const row = createAccount({
+      name: "Hargreaves and Lansdown",
+      type: "ASSET",
+      category: "ISA",
+    });
+    expect(row.category).toBe("ISA");
+
+    const asStocks = updateAccount(row.id, { category: "STOCKS_SHARES_ISA" });
+    expect(asStocks.category).toBe("STOCKS_SHARES_ISA");
+    expect(asStocks.wrapper).toBe("STOCKS_ISA");
+
+    const asLisa = updateAccount(row.id, { category: "LIFETIME_ISA" });
+    expect(asLisa.category).toBe("LIFETIME_ISA");
+    expect(asLisa.wrapper).toBe("NONE");
+  });
 });
 
 describe("reorderAccounts", () => {

@@ -242,6 +242,34 @@ describe("commitCheckin", () => {
     expect(rows.find((row) => row.accountId === cash.id)?.netDepositGbp).toBeNull();
   });
 
+  it("stores net deposits on Lifetime ISA and Stocks & Shares ISA accounts", async () => {
+    const lisa = insertAccount({
+      name: "Lifetime ISA",
+      type: "ASSET",
+      category: "LIFETIME_ISA",
+      currencyCode: "GBP",
+    });
+    const ssIsa = insertAccount({
+      name: "Stocks ISA",
+      type: "ASSET",
+      category: "STOCKS_SHARES_ISA",
+      currencyCode: "GBP",
+    });
+
+    const result = await commitCheckin({
+      valuations: [
+        { accountId: lisa.id, valueNative: 4000, isCarriedForward: false, netDepositGbp: 300 },
+        { accountId: ssIsa.id, valueNative: 8000, isCarriedForward: false, netDepositGbp: 200 },
+      ],
+      metrics: [],
+      isPartial: false,
+    });
+
+    const rows = db.select().from(accountValuations).where(eq(accountValuations.snapshotId, result.snapshotId)).all();
+    expect(rows.find((row) => row.accountId === lisa.id)?.netDepositGbp).toBe(300);
+    expect(rows.find((row) => row.accountId === ssIsa.id)?.netDepositGbp).toBe(200);
+  });
+
   it("includes physical assets in the materialised net worth", async () => {
     const { createPhysicalAsset } = await import("@/lib/services/physical-assets");
     const asset = insertAccount({ name: "Cash", type: "ASSET", currencyCode: "GBP" });

@@ -254,6 +254,8 @@ export default function ReportsPage() {
   const CATEGORY_COLORS: Record<string, string> = {
     CASH: accentColor,
     ISA: "#0f766e",
+    LIFETIME_ISA: "#0e7490",
+    STOCKS_SHARES_ISA: "#0f766e",
     CRYPTO: "#0369a1",
     VEHICLE: "#475569",
     PENSION: "#047857",

@@ -54,6 +54,8 @@ export const METRIC_TYPE_OPTIONS = [
 
 const ACCOUNT_CATEGORIES = [
   { value: "CASH", label: "Cash" },
+  { value: "LIFETIME_ISA", label: "Lifetime ISA" },
+  { value: "STOCKS_SHARES_ISA", label: "Stocks & Shares ISA" },
   { value: "ISA", label: "ISA" },
   { value: "CRYPTO", label: "Crypto" },
   { value: "VEHICLE", label: "Vehicle" },

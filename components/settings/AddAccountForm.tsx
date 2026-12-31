@@ -1,28 +1,21 @@
 "use client"
 
 import { useState } from "react"
+import {
+  CREATE_ACCOUNT_CATEGORIES,
+  defaultWrapperForCategory,
+  isAccountCategory,
+} from "@/lib/accounts/categories"
 
 interface AddAccountFormProps {
   onSuccess: () => void
   onCancel: () => void
+  initialCategory?: string
 }
 
 const ACCOUNT_TYPES = [
   { value: "ASSET", label: "Asset" },
   { value: "LIABILITY", label: "Liability" },
-] as const
-
-const ACCOUNT_CATEGORIES = [
-  { value: "CASH", label: "Cash" },
-  { value: "ISA", label: "ISA" },
-  { value: "CRYPTO", label: "Crypto" },
-  { value: "VEHICLE", label: "Vehicle" },
-  { value: "STUDENT_LOAN", label: "Student Loan" },
-  { value: "PENSION", label: "Pension" },
-  { value: "PROPERTY", label: "Property" },
-  { value: "STOCKS", label: "Stocks" },
-  { value: "OTHER_ASSET", label: "Other Asset" },
-  { value: "OTHER_LIABILITY", label: "Other Liability" },
 ] as const
 
 const ACCOUNT_WRAPPERS = [
@@ -34,11 +27,17 @@ const ACCOUNT_WRAPPERS = [
 
 type AccountType = "ASSET" | "LIABILITY"
 
-export function AddAccountForm({ onSuccess, onCancel }: AddAccountFormProps) {
+export function AddAccountForm({
+  onSuccess,
+  onCancel,
+  initialCategory,
+}: AddAccountFormProps) {
+  const startingCategory =
+    initialCategory && isAccountCategory(initialCategory) ? initialCategory : "CASH"
   const [name, setName] = useState("")
   const [type, setType] = useState<AccountType>("ASSET")
-  const [category, setCategory] = useState("CASH")
-  const [wrapper, setWrapper] = useState("NONE")
+  const [category, setCategory] = useState<string>(startingCategory)
+  const [wrapper, setWrapper] = useState<string>(defaultWrapperForCategory(startingCategory))
   const [currencyCode, setCurrencyCode] = useState("GBP")
   const [coingeckoId, setCoingeckoId] = useState("")
   const [institution, setInstitution] = useState("")
@@ -135,15 +134,18 @@ export function AddAccountForm({ onSuccess, onCancel }: AddAccountFormProps) {
             onChange={(e) => {
               const next = e.target.value
               setCategory(next)
-              if (next === "ISA" && wrapper === "NONE") setWrapper("STOCKS_ISA")
+              setWrapper(defaultWrapperForCategory(next))
             }}
             className={inputClass}
           >
-            {ACCOUNT_CATEGORIES.map((c) => (
+            {CREATE_ACCOUNT_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
             ))}
+            {category === "ISA" && (
+              <option value="ISA">ISA (legacy)</option>
+            )}
           </select>
         </div>
       </div>
@@ -162,7 +164,7 @@ export function AddAccountForm({ onSuccess, onCancel }: AddAccountFormProps) {
           ))}
         </select>
         <p className="mt-1 text-xs text-muted">
-          Tag a Stocks &amp; Shares ISA or SIPP so the Plan page can overlay actual balances.
+          Stocks &amp; Shares ISA accounts are tagged automatically so the Plan page can overlay actual balances. Lifetime ISA stays separate.
         </p>
       </div>
 

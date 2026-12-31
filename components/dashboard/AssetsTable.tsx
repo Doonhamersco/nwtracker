@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { MovementFigure } from "@/components/accounts/MovementFigure";
 import { accountMovement } from "@/lib/engine/account-movement";
+import { accountCategoryLabel } from "@/lib/accounts/categories";
 
 interface ValuationRow {
   id: string;
@@ -64,7 +65,7 @@ function AccountTableRow({ row }: { row: TableRowData }) {
         </div>
       </td>
       <td className="px-4 py-3">
-        <Badge variant={isLiability ? "negative" : "accent"}>{account.category}</Badge>
+        <Badge variant={isLiability ? "negative" : "accent"}>{accountCategoryLabel(account.category)}</Badge>
       </td>
       <td className="px-4 py-3 text-right">
         <span className={`font-mono text-sm font-medium ${isLiability ? "text-negative" : "text-text"}`}>

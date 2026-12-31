@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
+import { accountCategoryLabel } from "@/lib/accounts/categories";
 import { isInvestmentCategory } from "@/lib/accounts/investment";
 
 interface DraftValuation {
@@ -55,7 +56,7 @@ export function AccountRow({
             {account.accountName}
           </span>
           <Badge variant={account.accountType === "LIABILITY" ? "negative" : "accent"}>
-            {account.category}
+            {accountCategoryLabel(account.category)}
           </Badge>
           {!isGbp && (
             <Badge variant="neutral">{account.currencyCode.toUpperCase()}</Badge>

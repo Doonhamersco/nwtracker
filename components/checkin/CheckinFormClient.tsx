@@ -1,12 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { AccountRow } from "@/components/checkin/AccountRow";
 import { MetricRow } from "@/components/checkin/MetricRow";
 import { partitionMetrics } from "@/lib/metrics-categories";
+import {
+  addAccountHref,
+  groupAccountsBySection,
+  type AccountSection,
+} from "@/lib/accounts/categories";
 
 interface DraftValuation {
   accountId: string;
@@ -84,9 +90,40 @@ export function CheckinFormClient({ draft }: CheckinFormClientProps) {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const assetAccounts = draft.accounts.filter((a) => a.accountType === "ASSET");
-  const liabilityAccounts = draft.accounts.filter((a) => a.accountType === "LIABILITY");
+  const { assets: assetSections, liabilities: liabilityAccounts } =
+    groupAccountsBySection(draft.accounts);
   const { gym: gymMetrics, finance: financeMetrics } = partitionMetrics(draft.metrics);
+
+  function renderAccountRow(acc: DraftValuation, liability = false) {
+    return (
+      <AccountRow
+        key={acc.accountId}
+        account={acc}
+        value={valuations[acc.accountId]?.valueNative ?? 0}
+        netDepositGbp={liability ? null : (valuations[acc.accountId]?.netDepositGbp ?? null)}
+        onChange={(val, cf) =>
+          setValuations((prev) => ({
+            ...prev,
+            [acc.accountId]: {
+              valueNative: val,
+              isCarriedForward: cf,
+              netDepositGbp: liability ? null : (prev[acc.accountId]?.netDepositGbp ?? null),
+            },
+          }))
+        }
+        onDepositChange={(netDepositGbp) =>
+          setValuations((prev) => ({
+            ...prev,
+            [acc.accountId]: {
+              valueNative: prev[acc.accountId]?.valueNative ?? 0,
+              isCarriedForward: prev[acc.accountId]?.isCarriedForward ?? false,
+              netDepositGbp: liability ? null : netDepositGbp,
+            },
+          }))
+        }
+      />
+    );
+  }
 
   async function handleSubmit(isPartial: boolean) {
     setSubmitting(true);
@@ -141,48 +178,13 @@ export function CheckinFormClient({ draft }: CheckinFormClientProps) {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* Assets section */}
-      {assetAccounts.length > 0 && (
-        <section>
-          <h2 className="text-base font-semibold text-text mb-3 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-positive" />
-            Assets
-            <span className="text-xs text-muted font-normal">
-              ({assetAccounts.length})
-            </span>
-          </h2>
-          <div className="space-y-2">
-            {assetAccounts.map((acc) => (
-              <AccountRow
-                key={acc.accountId}
-                account={acc}
-                value={valuations[acc.accountId]?.valueNative ?? 0}
-                netDepositGbp={valuations[acc.accountId]?.netDepositGbp ?? null}
-                onChange={(val, cf) =>
-                  setValuations((prev) => ({
-                    ...prev,
-                    [acc.accountId]: {
-                      valueNative: val,
-                      isCarriedForward: cf,
-                      netDepositGbp: prev[acc.accountId]?.netDepositGbp ?? null,
-                    },
-                  }))
-                }
-                onDepositChange={(netDepositGbp) =>
-                  setValuations((prev) => ({
-                    ...prev,
-                    [acc.accountId]: {
-                      valueNative: prev[acc.accountId]?.valueNative ?? 0,
-                      isCarriedForward: prev[acc.accountId]?.isCarriedForward ?? false,
-                      netDepositGbp,
-                    },
-                  }))
-                }
-              />
-            ))}
-          </div>
-        </section>
-      )}
+      {assetSections.map((section) => (
+        <CheckinAssetSection
+          key={section.key}
+          section={section}
+          renderAccountRow={renderAccountRow}
+        />
+      ))}
 
       {/* Liabilities section */}
       {liabilityAccounts.length > 0 && (
@@ -195,25 +197,7 @@ export function CheckinFormClient({ draft }: CheckinFormClientProps) {
             </span>
           </h2>
           <div className="space-y-2">
-            {liabilityAccounts.map((acc) => (
-              <AccountRow
-                key={acc.accountId}
-                account={acc}
-                value={valuations[acc.accountId]?.valueNative ?? 0}
-                netDepositGbp={null}
-                onChange={(val, cf) =>
-                  setValuations((prev) => ({
-                    ...prev,
-                    [acc.accountId]: {
-                      valueNative: val,
-                      isCarriedForward: cf,
-                      netDepositGbp: null,
-                    },
-                  }))
-                }
-                onDepositChange={() => {}}
-              />
-            ))}
+            {liabilityAccounts.map((acc) => renderAccountRow(acc, true))}
           </div>
         </section>
       )}
@@ -309,5 +293,42 @@ export function CheckinFormClient({ draft }: CheckinFormClientProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+function CheckinAssetSection({
+  section,
+  renderAccountRow,
+}: {
+  section: AccountSection<DraftValuation>;
+  renderAccountRow: (acc: DraftValuation, liability?: boolean) => ReactNode;
+}) {
+  return (
+    <section>
+      <h2 className="text-base font-semibold text-text mb-3 flex items-center gap-2">
+        <span className="w-2 h-2 rounded-full bg-positive" />
+        {section.title}
+        <span className="text-xs text-muted font-normal">
+          ({section.accounts.length})
+        </span>
+      </h2>
+      {section.accounts.length > 0 ? (
+        <div className="space-y-2">
+          {section.accounts.map((acc) => renderAccountRow(acc))}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-border bg-bg-card px-4 py-3 text-sm text-muted">
+          No {section.title} accounts yet.{" "}
+          {section.addCategory && (
+            <Link
+              href={addAccountHref(section.addCategory)}
+              className="text-accent hover:text-accent-hover"
+            >
+              Add a {section.title} account
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

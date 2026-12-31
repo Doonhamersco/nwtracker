@@ -5,6 +5,8 @@ export const accountTypeEnum = ["ASSET", "LIABILITY"] as const;
 export const accountCategoryEnum = [
   "CASH",
   "ISA",
+  "LIFETIME_ISA",
+  "STOCKS_SHARES_ISA",
   "CRYPTO",
   "VEHICLE",
   "STUDENT_LOAN",
