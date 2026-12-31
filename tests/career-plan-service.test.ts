@@ -90,4 +90,50 @@ describe("getPlanActuals", () => {
     expect(actuals.sippGbp).toBe(4000);
     expect(actuals.isaHistory).toHaveLength(1);
   });
+
+  it("includes Stocks & Shares ISA category balances and leaves Lifetime ISA out of the ISA pot", () => {
+    const ssIsa = createAccount({
+      name: "S&S ISA",
+      type: "ASSET",
+      category: "STOCKS_SHARES_ISA",
+    });
+    const lisa = createAccount({
+      name: "Lifetime ISA",
+      type: "ASSET",
+      category: "LIFETIME_ISA",
+    });
+
+    const snapId = randomUUID();
+    db.insert(snapshots)
+      .values({
+        id: snapId,
+        takenAt: "2026-10-01T00:00:00.000Z",
+        netWorthGbp: 9_000,
+        isPartial: false,
+      })
+      .run();
+    db.insert(accountValuations)
+      .values({
+        id: randomUUID(),
+        snapshotId: snapId,
+        accountId: ssIsa.id,
+        valueNative: 5000,
+        valueGbp: 5000,
+        isCarriedForward: false,
+      })
+      .run();
+    db.insert(accountValuations)
+      .values({
+        id: randomUUID(),
+        snapshotId: snapId,
+        accountId: lisa.id,
+        valueNative: 4000,
+        valueGbp: 4000,
+        isCarriedForward: false,
+      })
+      .run();
+
+    const actuals = getPlanActuals();
+    expect(actuals.isaGbp).toBe(5000);
+  });
 });
