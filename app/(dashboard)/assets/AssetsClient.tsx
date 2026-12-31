@@ -28,6 +28,7 @@ export interface AccountWithHistory {
 interface AssetsClientProps {
   accounts: AccountWithHistory[]
   lastSnapshotDate: string | null
+  lastSnapshotId: string | null
 }
 
 function fmt(value: number): string {
@@ -139,7 +140,7 @@ function Section({
   )
 }
 
-export function AssetsClient({ accounts, lastSnapshotDate }: AssetsClientProps) {
+export function AssetsClient({ accounts, lastSnapshotDate, lastSnapshotId }: AssetsClientProps) {
   const accentColor = useAccentColor()
   const [rows, setRows] = useState(accounts)
   const [error, setError] = useState<string | null>(null)
@@ -188,12 +189,22 @@ export function AssetsClient({ accounts, lastSnapshotDate }: AssetsClientProps) 
             </p>
           )}
         </div>
-        <Link
-          href={addAccountHref()}
-          className="self-start rounded-lg bg-accent px-3 py-2 text-sm text-bg-base hover:bg-accent-hover transition-colors"
-        >
-          Add account
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          {lastSnapshotId && (
+            <Link
+              href={`/snapshots/${lastSnapshotId}`}
+              className="rounded-lg border border-border px-3 py-2 text-sm text-text transition-colors hover:border-accent hover:text-accent"
+            >
+              Edit snapshot
+            </Link>
+          )}
+          <Link
+            href={addAccountHref()}
+            className="rounded-lg bg-accent px-3 py-2 text-sm text-bg-base hover:bg-accent-hover transition-colors"
+          >
+            Add account
+          </Link>
+        </div>
       </div>
 
       {/* Summary cards */}

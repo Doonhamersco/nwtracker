@@ -22,6 +22,7 @@ export default async function SnapshotPreviewPage({
   return (
     <PreviewFrame note="Snapshot preview — sample balances, not your data">
       <SnapshotDetail
+        snapshotId="snap-27-nov"
         dateLabel="27 Nov"
         notes=""
         isPartial={false}
@@ -35,28 +36,40 @@ export default async function SnapshotPreviewPage({
         accounts={[
           {
             id: "chase",
+            accountId: "chase",
             name: "Chase",
             category: "CASH",
             type: "ASSET",
             valueGbp: chase,
+            valueNative: chase,
+            currencyCode: "GBP",
+            fxRateToGbp: 1,
             carriedForward: false,
             netDepositGbp: null,
           },
           {
             id: "hl",
+            accountId: "hl",
             name: "Hargreaves and Lansdown",
             category: "ISA",
             type: "ASSET",
             valueGbp: isa,
+            valueNative: isa,
+            currencyCode: "GBP",
+            fxRateToGbp: 1,
             carriedForward: false,
             netDepositGbp: null,
           },
           {
             id: "loan",
+            accountId: "loan",
             name: "Student Loan",
             category: "STUDENT_LOAN",
             type: "LIABILITY",
             valueGbp: loan,
+            valueNative: loan,
+            currencyCode: "GBP",
+            fxRateToGbp: 1,
             carriedForward: false,
             netDepositGbp: null,
           },
@@ -65,6 +78,7 @@ export default async function SnapshotPreviewPage({
         currentPhysicalAssetsGbp={0}
         mode={mode}
         assets={assets}
+        editable
       />
     </PreviewFrame>
   );

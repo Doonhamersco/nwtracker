@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo } from "react"
+import Link from "next/link"
 import {
   AreaChart,
   Area,
@@ -404,9 +405,9 @@ export default function ReportsPage() {
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b border-border bg-bg-card">
-                  {["Date", hideDebt ? "Liquid NW" : "Net Worth", "MoM Change", "YoY Change"].map((h) => (
+                  {["Date", hideDebt ? "Liquid NW" : "Net Worth", "MoM Change", "YoY Change", ""].map((h) => (
                     <th
-                      key={h}
+                      key={h || "edit"}
                       className={`px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted ${
                         h === "Date" ? "text-left" : "text-right"
                       }`}
@@ -419,7 +420,11 @@ export default function ReportsPage() {
               <tbody>
                 {nwTableData.map((row) => (
                   <tr key={row.id} className="border-b border-border hover:bg-bg-hover transition-colors">
-                    <td className="px-4 py-3 text-muted">{row.date}</td>
+                    <td className="px-4 py-3 text-muted">
+                      <Link href={`/snapshots/${row.id}`} className="hover:text-accent">
+                        {row.date}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-right font-mono font-medium text-text">
                       {formatGbp(row.netWorth)}
                     </td>
@@ -440,6 +445,14 @@ export default function ReportsPage() {
                       ) : (
                         <span className="text-muted">—</span>
                       )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        href={`/snapshots/${row.id}`}
+                        className="text-sm text-accent hover:text-accent-hover"
+                      >
+                        Edit
+                      </Link>
                     </td>
                   </tr>
                 ))}

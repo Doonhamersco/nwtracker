@@ -12,6 +12,22 @@ export const metadata = {
   title: "Snapshot — nwTracker",
 };
 
+function fxRateForAccount(
+  rates: Array<{ fromCurrency: string; rate: number }>,
+  currencyCode: string,
+  valuation: { valueNative: number; valueGbp: number }
+): number {
+  const code = currencyCode.toUpperCase();
+  const stored = rates.find((rate) => rate.fromCurrency.toUpperCase() === code);
+  if (stored && stored.rate > 0) return stored.rate;
+  if (code === "GBP") return 1;
+  if (valuation.valueNative !== 0) {
+    const implied = valuation.valueGbp / valuation.valueNative;
+    if (implied > 0) return implied;
+  }
+  return 1;
+}
+
 export default async function SnapshotPage({
   params,
   searchParams,
@@ -45,10 +61,15 @@ export default async function SnapshotPage({
     return [
       {
         id: valuation.id,
+        accountId: account.id,
         name: account.name,
         category: account.category,
         type: account.type as SnapshotAccountType,
         valueGbp: valuation.valueGbp,
+        valueNative: valuation.valueNative,
+        currencyCode: account.currencyCode,
+        fxRateToGbp: fxRateForAccount(data.rates, account.currencyCode, valuation),
+        coingeckoId: account.coingeckoId,
         carriedForward: valuation.isCarriedForward,
         netDepositGbp: valuation.netDepositGbp,
       },
@@ -57,6 +78,7 @@ export default async function SnapshotPage({
 
   return (
     <SnapshotDetail
+      snapshotId={data.snapshot.id}
       dateLabel={formatSnapshotDayLabel(data.snapshot.takenAt)}
       notes={data.snapshot.notes?.trim() ?? ""}
       isPartial={data.snapshot.isPartial}

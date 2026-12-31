@@ -3,8 +3,9 @@
  *
  * Orchestrates the monthly check-in flow:
  *   1. buildDraft()  — pre-fill from last snapshot + fetch live rates
- *   2. commitSnapshot() — write immutable snapshot + valuations + FX + metrics
+ *   2. commitSnapshot() — write snapshot + valuations + FX + metrics
  *   3. savePartial()  — same as commit but marks snapshot as partial
+ *   4. updateSnapshot() — correct saved balances, deposits, and notes
  *
  * All write operations are wrapped in a single SQLite transaction.
  */
@@ -559,3 +560,161 @@ export function getSnapshotById(id: string) {
 
   return { snapshot, valuations, rates, metrics };
 }
+
+export class SnapshotNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Snapshot not found: ${id}`);
+    this.name = "SnapshotNotFoundError";
+  }
+}
+
+export class SnapshotUpdateError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SnapshotUpdateError";
+  }
+}
+
+export interface UpdateSnapshotValuationInput {
+  accountId: string;
+  valueNative?: number;
+  netDepositGbp?: number | null;
+}
+
+export interface UpdateSnapshotInput {
+  notes?: string | null;
+  valuations?: UpdateSnapshotValuationInput[];
+}
+
+function storedFxRateToGbp(
+  rates: Array<{ fromCurrency: string; rate: number }>,
+  currencyCode: string,
+  fallback?: { valueNative: number; valueGbp: number }
+): number {
+  const code = currencyCode.toUpperCase();
+  const stored = rates.find((rate) => rate.fromCurrency.toUpperCase() === code);
+  if (stored && stored.rate > 0) return stored.rate;
+  if (code === "GBP") return 1;
+  if (fallback && fallback.valueNative !== 0) {
+    const implied = fallback.valueGbp / fallback.valueNative;
+    if (implied > 0) return implied;
+  }
+  throw new SnapshotUpdateError(`Missing FX rate for ${code} on this snapshot`);
+}
+
+function blankNotes(notes: string | null | undefined): string | null {
+  if (notes == null) return null;
+  const trimmed = notes.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Correct one or more saved valuations (and optional notes) on an existing snapshot.
+ * GBP values use the FX rates stored with that snapshot — never today's live rates.
+ */
+export function updateSnapshot(id: string, input: UpdateSnapshotInput) {
+  const existing = getSnapshotById(id);
+  if (!existing) throw new SnapshotNotFoundError(id);
+
+  const patches = input.valuations ?? [];
+  if (input.notes === undefined && patches.length === 0) {
+    throw new SnapshotUpdateError("Provide notes or at least one valuation to update");
+  }
+
+  if (patches.length === 0) {
+    db.update(snapshots)
+      .set({ notes: blankNotes(input.notes) })
+      .where(eq(snapshots.id, id))
+      .run();
+    const notesOnly = getSnapshotById(id);
+    if (!notesOnly) throw new SnapshotNotFoundError(id);
+    return notesOnly;
+  }
+
+  const accountRows = db.select().from(accounts).all();
+  const accountMap = new Map(accountRows.map((account) => [account.id, account]));
+  const valuationByAccount = new Map(
+    existing.valuations.map((valuation) => [valuation.accountId, valuation])
+  );
+
+  for (const patch of patches) {
+    if (!valuationByAccount.has(patch.accountId)) {
+      throw new SnapshotUpdateError(`Account ${patch.accountId} is not on this snapshot`);
+    }
+    if (!accountMap.has(patch.accountId)) {
+      throw new SnapshotUpdateError(`Unknown account: ${patch.accountId}`);
+    }
+  }
+
+  const nextValuations = existing.valuations.map((valuation) => {
+    const patch = patches.find((row) => row.accountId === valuation.accountId);
+    const account = accountMap.get(valuation.accountId);
+    if (!account) {
+      throw new SnapshotUpdateError(`Unknown account: ${valuation.accountId}`);
+    }
+    if (!patch) return { valuation, account, changed: false };
+
+    const valueNative =
+      patch.valueNative !== undefined ? patch.valueNative : valuation.valueNative;
+    const fxRateToGbp = storedFxRateToGbp(existing.rates, account.currencyCode, valuation);
+    const valueGbp = valueNative * fxRateToGbp;
+    const netDepositGbp =
+      patch.netDepositGbp !== undefined
+        ? netDepositForAccount(account.category, patch.netDepositGbp)
+        : valuation.netDepositGbp;
+    const valueChanged =
+      patch.valueNative !== undefined && patch.valueNative !== valuation.valueNative;
+
+    return {
+      account,
+      changed: true,
+      valuation: {
+        ...valuation,
+        valueNative,
+        valueGbp,
+        netDepositGbp,
+        isCarriedForward: valueChanged ? false : valuation.isCarriedForward,
+      },
+    };
+  });
+
+  const { netWorthGbp: accountNetWorthGbp } = computeNetWorthFromInputs(
+    nextValuations.map(({ valuation, account }) => ({
+      accountType: account.type as "ASSET" | "LIABILITY",
+      valueNative: valuation.valueNative,
+      fxRateToGbp: storedFxRateToGbp(existing.rates, account.currencyCode, valuation),
+    }))
+  );
+  const physicalAssetsGbp = existing.snapshot.physicalAssetsGbp ?? 0;
+  const netWorthGbp = Math.round((accountNetWorthGbp + physicalAssetsGbp) * 100) / 100;
+
+  db.transaction((tx) => {
+    for (const row of nextValuations) {
+      if (!row.changed) continue;
+      tx.update(accountValuations)
+        .set({
+          valueNative: row.valuation.valueNative,
+          valueGbp: row.valuation.valueGbp,
+          netDepositGbp: row.valuation.netDepositGbp,
+          isCarriedForward: row.valuation.isCarriedForward,
+        })
+        .where(eq(accountValuations.id, row.valuation.id))
+        .run();
+    }
+
+    tx.update(snapshots)
+      .set({
+        netWorthGbp,
+        ...(input.notes !== undefined ? { notes: blankNotes(input.notes) } : {}),
+      })
+      .where(eq(snapshots.id, id))
+      .run();
+  });
+
+  const updated = getSnapshotById(id);
+  if (!updated) throw new SnapshotNotFoundError(id);
+  return updated;
+}
+
+/** Alias matching the snapshot-edit API: update saved account valuations in place. */
+export const updateSnapshotValuations = updateSnapshot;
